@@ -1109,7 +1109,20 @@ export default function Game() {
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
-    controls.dampingFactor = 0.05
+    controls.dampingFactor = 0.08
+    controls.rotateSpeed = 0.9
+    controls.zoomSpeed = 1.05
+    controls.panSpeed = 1.25
+    controls.screenSpacePanning = true
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.PAN,
+      RIGHT: THREE.MOUSE.PAN,
+    }
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    }
     controlsRef.current = controls
 
     const ambient = new THREE.AmbientLight('#ffffff', 0.6)
