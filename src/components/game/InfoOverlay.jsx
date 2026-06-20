@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 const ACCENTS = {
   fish: { color: '#0ea5e9', soft: '#e0f5ff' },
+  memory: { color: '#7c3aed', soft: '#f3e8ff' },
   unicorn: { color: '#a855f7', soft: '#f3e8ff' },
   painting: { color: '#ec4899', soft: '#ffe4f1' },
   qr: { color: '#2563eb', soft: '#e0ecff' },
@@ -20,6 +21,7 @@ export default function InfoOverlay({ content, onClose }) {
   const accent = ACCENTS[overlayType] || ACCENTS.fish
   const isPainting = overlayType === 'painting'
   const isFish = overlayType === 'fish'
+  const isMemory = overlayType === 'memory'
 
   return (
     <div
@@ -28,7 +30,7 @@ export default function InfoOverlay({ content, onClose }) {
     >
       <div
         className={`clay-card animate-pop-in relative mx-2 w-full px-7 py-8 text-center ${
-          isPainting ? 'max-w-3xl' : isFish ? 'max-w-2xl' : 'max-w-md'
+          isPainting ? 'max-w-3xl' : isFish || isMemory ? 'max-w-2xl' : 'max-w-md'
         }`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -55,7 +57,7 @@ export default function InfoOverlay({ content, onClose }) {
           </div>
         ) : null}
 
-        {(isPainting || isFish) && imageUrl ? (
+        {(isPainting || isFish || isMemory) && imageUrl ? (
           <img
             src={imageUrl}
             alt={title}

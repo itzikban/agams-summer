@@ -39,6 +39,12 @@ const ASSETS = {
   fishModel: '/assets/models/fish.glb',
   whaleModel: '/assets/models/whale.glb',
   octopusModel: '/assets/models/octopus.glb',
+  memoryCinema: '/assets/memory/cinema.jpg',
+  memoryPool: '/assets/memory/pool.jpg',
+  memoryEilatHotel: '/assets/memory/eilat-hotel.jpg',
+  memoryAbroadFlight: '/assets/memory/abroad-flight.jpg',
+  memoryKinneret: '/assets/memory/kinneret.jpg',
+  memoryWaterPark: '/assets/memory/water-park.jpg',
 }
 
 const FINISH_BUBBLES = Array.from({ length: 12 }, () => ({
@@ -49,9 +55,57 @@ const FINISH_BUBBLES = Array.from({ length: 12 }, () => ({
 }))
 
 const WORLD_CAMERAS = [
-  { position: [0, 3, 12], target: [0, 0, 0] },
-  { position: [0, 2, 10], target: [0, 1, 0] },
-  { position: [0, 3, 14], target: [0, 1, 0] },
+  {
+    desktop: { position: [0, 3, 12], target: [0, 0, 0] },
+    mobile: { position: [0, 3.4, 13.4], target: [0, 0.2, 0] },
+  },
+  {
+    desktop: { position: [0, 3.3, 14.4], target: [0, 1.5, -0.2] },
+    mobile: { position: [0, 4.2, 16.8], target: [0, 1.4, -0.2] },
+  },
+  {
+    desktop: { position: [0, 3, 14], target: [0, 1, 0] },
+    mobile: { position: [0, 3.4, 15.8], target: [0, 1, 0] },
+  },
+]
+
+const MEMORY_CATEGORIES = [
+  {
+    id: 'cinema',
+    title: 'בִּקּוּר בַּקּוֹלְנוֹעַ',
+    imageUrl: ASSETS.memoryCinema,
+    matchText: 'אֲגַם תֵּלֵךְ בַּקַּיִץ לִצְפּוֹת בְּסֶרֶט בַּקּוֹלְנוֹעַ — עִם פּוֹפְּקוֹרְן וְחִיּוּךְ גָּדוֹל.',
+  },
+  {
+    id: 'pool',
+    title: 'בָּאוּלִינְג',
+    imageUrl: ASSETS.memoryPool,
+    matchText: 'אָגָם תְּבַקֵּר בְּבָאוּלִינְג עִם הַמִּשְׁפָּחָה',
+  },
+  {
+    id: 'eilat-hotel',
+    title: 'חֻפְשָׁה בְּבֵית מָלוֹן בְּאֵילַת',
+    imageUrl: ASSETS.memoryEilatHotel,
+    matchText: 'אֲגַם תִּסַּע לְאֵילַת וְתֵהָנֶה מֵחֻפְשָׁה בְּבֵית מָלוֹן קָרוֹב לַיָּם.',
+  },
+  {
+    id: 'abroad',
+    title: 'נְסִיעָה לַחוּ״ל',
+    imageUrl: ASSETS.memoryAbroadFlight,
+    matchText: 'אֲגַם גַּם תַּטּוּס לַחוּ״ל, לְגַלּוֹת מְקוֹמוֹת חֲדָשִׁים וּלְצַבֵּר חֲווָיוֹת.',
+  },
+  {
+    id: 'kinneret',
+    title: 'חֻפְשָׁה עַל שְׂפַת הַכִּנֶּרֶת',
+    imageUrl: ASSETS.memoryKinneret,
+    matchText: 'אֲגַם תְּבַלֶּה גַּם עַל שְׂפַת הַכִּנֶּרֶת, בְּנוֹף יָפֶה וּבְרוּחַ קַיִּצִית נְעִימָה.',
+  },
+  {
+    id: 'water-park',
+    title: 'פַּארְק מַיִם',
+    imageUrl: ASSETS.memoryWaterPark,
+    matchText: 'אֲגַם תִּקְפֹּץ לְפַארְק מַיִם לְיוֹם מָלֵא מַגְלָשׁוֹת, צְחוֹק וְהַרְפַּתְקָאוֹת.',
+  },
 ]
 
 const AQUARIUM_CREATURES = [
@@ -156,21 +210,6 @@ const ARTISTS = [
   },
 ]
 
-const UNICORN_CONTENT = {
-  title: 'חַד־קֶרֶן חֲלוֹמִי',
-  text: 'חַד־קֶרֶן לָבָן וּמַבְרִיק שֶׁחַי בַּחֲדַר הַחֲלוֹמוֹת. אֲגַם אוֹהֶבֶת לְדַמְיֵן אוֹתוֹ רָץ בֵּין הַכּוֹכָבִים.',
-  emoji: '🦄',
-  overlayType: 'unicorn',
-}
-
-const QR_CONTENT = {
-  title: 'קּוֹד QR',
-  text: 'סִרְקוּ אֶת הַקּוֹד כְּדֵי לְגַלּוֹת סִרְטוֹן מְיֻחָד שֶׁל אֲגַם!',
-  imageUrl: ASSETS.qrCode,
-  link: ASSETS.qrLink,
-  overlayType: 'qr',
-}
-
 function loadEnvironmentModel(path) {
   const loader = new GLTFLoader()
   return new Promise((resolve, reject) => {
@@ -257,6 +296,132 @@ function createWallLabelTexture(text, options = {}) {
   return texture
 }
 
+function getWorldCamera(index) {
+  const fallback = WORLD_CAMERAS[0]
+  const worldCamera = WORLD_CAMERAS[index] ?? fallback
+  const useMobile = typeof window !== 'undefined' && window.innerWidth < 768
+  return useMobile ? worldCamera.mobile ?? worldCamera.desktop : worldCamera.desktop
+}
+
+function drawRoundedRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2)
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.lineTo(x + width - r, y)
+  ctx.quadraticCurveTo(x + width, y, x + width, y + r)
+  ctx.lineTo(x + width, y + height - r)
+  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height)
+  ctx.lineTo(x + r, y + height)
+  ctx.quadraticCurveTo(x, y + height, x, y + height - r)
+  ctx.lineTo(x, y + r)
+  ctx.quadraticCurveTo(x, y, x + r, y)
+  ctx.closePath()
+}
+
+function createMemoryCardBackTexture() {
+  const width = 700
+  const height = 980
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  drawRoundedRect(ctx, 24, 24, width - 48, height - 48, 92)
+  const bgGradient = ctx.createLinearGradient(0, 0, 0, height)
+  bgGradient.addColorStop(0, '#5563cf')
+  bgGradient.addColorStop(1, '#2d3478')
+  ctx.fillStyle = bgGradient
+  ctx.fill()
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'
+  ctx.lineWidth = 10
+  drawRoundedRect(ctx, 46, 46, width - 92, height - 92, 78)
+  ctx.stroke()
+
+  const halo = ctx.createRadialGradient(width / 2, height * 0.42, 24, width / 2, height * 0.42, 170)
+  halo.addColorStop(0, 'rgba(255, 255, 255, 0.35)')
+  halo.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  ctx.fillStyle = halo
+  drawRoundedRect(ctx, 110, 180, width - 220, height - 360, 120)
+  ctx.fill()
+
+  // Minimal central icon for clean kid-friendly back side.
+  ctx.fillStyle = '#fef3c7'
+  ctx.beginPath()
+  ctx.arc(width / 2, height * 0.47, 62, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+  ctx.lineWidth = 18
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(width / 2, height * 0.62)
+  ctx.lineTo(width / 2, height * 0.74)
+  ctx.stroke()
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}
+
+function createMemoryCardFrameTexture() {
+  const width = 700
+  const height = 980
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  drawRoundedRect(ctx, 20, 20, width - 40, height - 40, 94)
+  ctx.fillStyle = 'rgba(12, 20, 54, 0.25)'
+  ctx.fill()
+
+  drawRoundedRect(ctx, 6, 6, width - 12, height - 12, 106)
+  const borderGradient = ctx.createLinearGradient(0, 0, 0, height)
+  borderGradient.addColorStop(0, '#fdf7ff')
+  borderGradient.addColorStop(1, '#e6e8ff')
+  ctx.fillStyle = borderGradient
+  ctx.fill()
+
+  ctx.globalCompositeOperation = 'destination-out'
+  drawRoundedRect(ctx, 58, 58, width - 116, height - 116, 76)
+  ctx.fill()
+  ctx.globalCompositeOperation = 'source-over'
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}
+
+function applyTextureCover(texture, targetAspect) {
+  if (!texture?.image) return
+  const imageAspect = texture.image.width / texture.image.height
+  texture.wrapS = THREE.ClampToEdgeWrapping
+  texture.wrapT = THREE.ClampToEdgeWrapping
+  if (imageAspect > targetAspect) {
+    const repeatX = targetAspect / imageAspect
+    texture.repeat.set(repeatX, 1)
+    texture.offset.set((1 - repeatX) / 2, 0)
+  } else {
+    const repeatY = imageAspect / targetAspect
+    texture.repeat.set(1, repeatY)
+    texture.offset.set(0, (1 - repeatY) / 2)
+  }
+}
+
+function shuffleArray(array) {
+  const out = [...array]
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
 export default function Game() {
   const containerRef = useRef(null)
   const rendererRef = useRef(null)
@@ -274,17 +439,38 @@ export default function Game() {
   const animatablesRef = useRef([])
   const clockRef = useRef(new THREE.Clock())
   const animationIdRef = useRef(null)
+  const memoryResolveTimeoutRef = useRef(null)
+  const memoryGameRef = useRef({
+    cardsById: new Map(),
+    firstCardId: null,
+    secondCardId: null,
+    matchedCardIds: new Set(),
+    locked: false,
+  })
 
   const [gameState, setGameState] = useState('opening')
   const [worldIndex, setWorldIndex] = useState(0)
   const [selectedObject, setSelectedObject] = useState(null)
   const [showWorldBanner, setShowWorldBanner] = useState(false)
+  const [memoryFeedback, setMemoryFeedback] = useState('')
 
-  const addInteractive = useCallback((mesh, content) => {
+  const buildMemoryMatchOverlay = useCallback((categoryId) => {
+    const category = MEMORY_CATEGORIES.find((item) => item.id === categoryId)
+    if (!category) return null
+    return {
+      title: category.title,
+      text: category.matchText,
+      imageUrl: category.imageUrl,
+      overlayType: 'memory',
+    }
+  }, [])
+
+  const addInteractive = useCallback((mesh, content, extraData = {}) => {
     mesh.userData = {
       interactive: true,
       overlayType: content.overlayType,
       content,
+      ...extraData,
     }
     interactiveObjectsRef.current.push(mesh)
     return mesh
@@ -858,141 +1044,270 @@ export default function Game() {
   const buildWorld2 = useCallback(
     (group) => {
       const scene = sceneRef.current
-      scene.background = new THREE.Color('#050a1a')
-      scene.fog = new THREE.FogExp2('#050a1a', 0.02)
+      scene.background = new THREE.Color('#0d1430')
+      scene.fog = new THREE.FogExp2('#0d1430', 0.008)
 
-      const starCount = 1500
-      const positions = new Float32Array(starCount * 3)
-      for (let i = 0; i < starCount; i++) {
-        positions[i * 3] = (Math.random() - 0.5) * 80
-        positions[i * 3 + 1] = Math.random() * 40 + 2
-        positions[i * 3 + 2] = (Math.random() - 0.5) * 80
-      }
-      const starGeo = new THREE.BufferGeometry()
-      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-      const stars = new THREE.Points(
-        starGeo,
-        new THREE.PointsMaterial({ color: '#ffffff', size: 0.15, transparent: true, opacity: 0.8 }),
-      )
-      group.add(stars)
-      animatablesRef.current.push({ obj: stars, type: 'starRotate', speed: 0.02 })
+      const ambient = new THREE.AmbientLight('#dbe8ff', 0.95)
+      group.add(ambient)
+
+      const boardKeyLight = new THREE.DirectionalLight('#ffffff', 1.45)
+      boardKeyLight.position.set(2.4, 10, 6)
+      group.add(boardKeyLight)
+
+      const boardFillLight = new THREE.PointLight('#c7d2fe', 0.9, 24)
+      boardFillLight.position.set(-2.5, 5.8, 6)
+      group.add(boardFillLight)
 
       const moon = new THREE.Mesh(
-        new THREE.SphereGeometry(1.5, 32, 32),
-        new THREE.MeshStandardMaterial({ color: '#f0e6d3', emissive: '#f0e6d3', emissiveIntensity: 0.3 }),
+        new THREE.SphereGeometry(0.75, 28, 28),
+        new THREE.MeshStandardMaterial({
+          color: '#efe6da',
+          emissive: '#efe6da',
+          emissiveIntensity: 0.18,
+        }),
       )
-      moon.position.set(6, 8, -10)
+      moon.position.set(5.2, 7.4, -10.6)
       group.add(moon)
 
-      const moonLight = new THREE.PointLight('#f0e6d3', 2, 30)
+      const moonLight = new THREE.PointLight('#f0e6d3', 0.85, 20)
       moonLight.position.copy(moon.position)
       group.add(moonLight)
 
-      for (let i = 0; i < 4; i++) {
-        const cloud = new THREE.Mesh(
-          new THREE.SphereGeometry(1 + Math.random() * 0.5, 16, 16),
-          new THREE.MeshStandardMaterial({
-            color: '#8899aa',
-            transparent: true,
-            opacity: 0.5,
-          }),
-        )
-        cloud.position.set(-4 + i * 3, 5 + Math.random(), -5 + Math.random() * 2)
-        cloud.scale.set(1.5, 0.6, 1)
-        group.add(cloud)
-        animatablesRef.current.push({
-          obj: cloud,
-          type: 'cloud',
-          speed: 0.1 + Math.random() * 0.1,
-          baseX: cloud.position.x,
-        })
-      }
-
-      const unicornGroup = new THREE.Group()
-      const body = new THREE.Mesh(
-        new THREE.SphereGeometry(0.5, 16, 16),
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 16),
         new THREE.MeshStandardMaterial({
-          color: '#ffffff',
-          emissive: '#000000',
-          emissiveIntensity: 0,
+          color: '#141c3c',
+          roughness: 0.98,
+          metalness: 0.08,
         }),
       )
-      body.position.y = 0.5
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.3, 16, 16),
-        new THREE.MeshStandardMaterial({ color: '#ffffff' }),
-      )
-      head.position.set(0.5, 0.8, 0)
-      const horn = new THREE.Mesh(
-        new THREE.ConeGeometry(0.08, 0.5, 8),
-        new THREE.MeshStandardMaterial({ color: '#ffd700', metalness: 0.8 }),
-      )
-      horn.position.set(0.7, 1.1, 0)
-      horn.rotation.z = -0.3
-      const leg1 = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 0.6),
-        new THREE.MeshStandardMaterial({ color: '#ffffff' }),
-      )
-      leg1.position.set(-0.2, 0, 0.2)
-      const leg2 = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 0.6),
-        new THREE.MeshStandardMaterial({ color: '#ffffff' }),
-      )
-      leg2.position.set(0.2, 0, 0.2)
-      unicornGroup.add(body, head, horn, leg1, leg2)
-      unicornGroup.position.set(-3, 0, 2)
-      addInteractive(body, UNICORN_CONTENT)
-      group.add(unicornGroup)
-      animatablesRef.current.push({
-        obj: unicornGroup,
-        type: 'fish',
-        baseY: unicornGroup.position.y,
-        speed: 0.3,
-        phase: 0,
-      })
+      floor.rotation.x = -Math.PI / 2
+      // Keep the ground visible but fully below the memory board/card area.
+      floor.position.y = -4.9
+      group.add(floor)
 
-      const orbColors = ['#ff6b9d', '#c084fc', '#60a5fa', '#34d399', '#fbbf24']
-      for (let i = 0; i < 15; i++) {
-        const orb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.15 + Math.random() * 0.2, 16, 16),
-          new THREE.MeshStandardMaterial({
-            color: orbColors[i % orbColors.length],
-            emissive: orbColors[i % orbColors.length],
-            emissiveIntensity: 0.3,
-            transparent: true,
-            opacity: 0.7,
-          }),
-        )
-        orb.position.set(
-          (Math.random() - 0.5) * 12,
-          1 + Math.random() * 4,
-          (Math.random() - 0.5) * 12,
-        )
-        group.add(orb)
-        animatablesRef.current.push({
-          obj: orb,
-          type: 'fish',
-          baseY: orb.position.y,
-          speed: 0.4 + Math.random() * 0.3,
-          phase: Math.random() * Math.PI * 2,
-        })
-      }
+      const boardPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(15.8, 12),
+        new THREE.MeshStandardMaterial({
+          color: '#212f63',
+          roughness: 0.72,
+          metalness: 0.08,
+        }),
+      )
+      boardPlane.position.set(0, 1.55, -0.28)
+      group.add(boardPlane)
+
+      const titleTexture = createWallLabelTexture('מִשְׂחַק הַזִּכָּרוֹן שֶׁל אֲגַם', {
+        width: 1400,
+        height: 400,
+        background: '#1c2b5a',
+        foreground: '#eff6ff',
+        border: '#93c5fd',
+      })
+      const titlePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(8.4, 1.7),
+        new THREE.MeshStandardMaterial({
+          map: titleTexture,
+          transparent: true,
+          emissive: '#111935',
+          emissiveIntensity: 0.4,
+          side: THREE.DoubleSide,
+        }),
+      )
+      titlePlane.position.set(0, 6.2, -2.2)
+      group.add(titlePlane)
+
+      const cardBackTexture = createMemoryCardBackTexture()
+      const cardFrameTexture = createMemoryCardFrameTexture()
 
       const loader = new THREE.TextureLoader()
-      const qrTexture = loader.load(ASSETS.qrCode)
-      const qrPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.5, 1.5),
-        new THREE.MeshStandardMaterial({
-          map: qrTexture,
+      const deck = shuffleArray(
+        MEMORY_CATEGORIES.flatMap((category) =>
+          [0, 1].map((copyIndex) => ({
+            cardId: `${category.id}-${copyIndex}`,
+            categoryId: category.id,
+            title: category.title,
+            imageUrl: category.imageUrl,
+          })),
+        ),
+      )
+
+      memoryGameRef.current = {
+        cardsById: new Map(),
+        firstCardId: null,
+        secondCardId: null,
+        matchedCardIds: new Set(),
+        locked: false,
+      }
+      setMemoryFeedback('מִצְאוּ אֶת כָּל הַזּוּגוֹת! זוּג שֶׁנִּמְצָא נִשְׁאַר גָּלוּי.')
+
+      const columns = 4
+      const spacingX = 3.45
+      const spacingY = 3.55
+      const startX = -((columns - 1) * spacingX) / 2
+      const rows = Math.ceil(deck.length / columns)
+      const startY = ((rows - 1) * spacingY) / 2 + 1.5
+      const boardZ = -0.08
+      const cardWidth = 2.62
+      const cardHeight = 3.3
+
+      deck.forEach((card, index) => {
+        const row = Math.floor(index / columns)
+        const col = index % columns
+        const cardGroup = new THREE.Group()
+        cardGroup.position.set(startX + col * spacingX, startY - row * spacingY, boardZ)
+
+        const cardShadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(cardWidth + 0.32, cardHeight + 0.34),
+          new THREE.MeshBasicMaterial({
+            color: '#030712',
+            transparent: true,
+            opacity: 0.3,
+            depthWrite: false,
+          }),
+        )
+        cardShadow.position.z = -0.08
+        cardShadow.scale.set(1.02, 0.98, 1)
+
+        const cardShell = new THREE.Mesh(
+          new THREE.PlaneGeometry(cardWidth + 0.22, cardHeight + 0.24),
+          new THREE.MeshStandardMaterial({
+            color: '#0f172a',
+            roughness: 0.6,
+            metalness: 0.18,
+            transparent: true,
+            opacity: 0.22,
+            side: THREE.DoubleSide,
+          }),
+        )
+        cardShell.position.z = -0.02
+
+        const backMaterial = new THREE.MeshStandardMaterial({
+          map: cardBackTexture,
+          color: '#ffffff',
+          transparent: true,
+          roughness: 0.55,
+          metalness: 0.08,
           emissive: '#000000',
           emissiveIntensity: 0,
-        }),
-      )
-      qrPlane.position.set(4, 2, -2)
-      addInteractive(qrPlane, QR_CONTENT)
-      group.add(qrPlane)
+          side: THREE.DoubleSide,
+        })
+        const backFrameMaterial = new THREE.MeshStandardMaterial({
+          map: cardFrameTexture,
+          transparent: true,
+          color: '#ffffff',
+          roughness: 0.5,
+          metalness: 0.12,
+          emissive: '#0f172a',
+          emissiveIntensity: 0.15,
+          side: THREE.DoubleSide,
+        })
+        const frontMaterial = new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          transparent: true,
+          roughness: 0.55,
+          metalness: 0.06,
+          emissive: '#000000',
+          emissiveIntensity: 0,
+          side: THREE.DoubleSide,
+        })
+        const frontFrameMaterial = new THREE.MeshStandardMaterial({
+          map: cardFrameTexture,
+          transparent: true,
+          color: '#ffffff',
+          roughness: 0.5,
+          metalness: 0.1,
+          emissive: '#0f172a',
+          emissiveIntensity: 0.15,
+          side: THREE.DoubleSide,
+        })
+        loader.load(
+          card.imageUrl,
+          (texture) => {
+            texture.colorSpace = THREE.SRGBColorSpace
+            applyTextureCover(texture, 0.77)
+            texture.needsUpdate = true
+            frontMaterial.map = texture
+            frontMaterial.needsUpdate = true
+          },
+          undefined,
+          (error) => {
+            console.error(`Failed to load memory texture ${card.imageUrl}:`, error)
+          },
+        )
 
-      group.add(createAgamSprite([5, -0.5, 5]))
+        const backPlane = new THREE.Mesh(new THREE.PlaneGeometry(cardWidth, cardHeight), backMaterial)
+        backPlane.position.z = 0.035
+        backPlane.userData.hoverMesh = backPlane
+
+        const backFrame = new THREE.Mesh(
+          new THREE.PlaneGeometry(cardWidth + 0.12, cardHeight + 0.14),
+          backFrameMaterial,
+        )
+        backFrame.position.z = 0.04
+
+        const frontPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(cardWidth - 0.24, cardHeight - 0.22),
+          frontMaterial,
+        )
+        frontPlane.rotation.y = Math.PI
+        frontPlane.position.z = -0.03
+        frontPlane.visible = false
+        frontPlane.userData.hoverMesh = frontPlane
+
+        const frontFrame = new THREE.Mesh(
+          new THREE.PlaneGeometry(cardWidth + 0.12, cardHeight + 0.14),
+          frontFrameMaterial,
+        )
+        frontFrame.rotation.y = Math.PI
+        frontFrame.position.z = -0.04
+        frontFrame.visible = false
+
+        cardGroup.add(cardShadow, cardShell, backPlane, backFrame, frontPlane, frontFrame)
+        group.add(cardGroup)
+
+        memoryGameRef.current.cardsById.set(card.cardId, {
+          ...card,
+          isRevealed: false,
+          isMatched: false,
+          mesh: cardGroup,
+          frontPlane,
+          frontFrame,
+          backPlane,
+          backFrame,
+        })
+
+        animatablesRef.current.push({
+          type: 'memoryCardFlip',
+          mesh: cardGroup,
+          frontPlane,
+          frontFrame,
+          backPlane,
+          backFrame,
+          targetRotationY: 0,
+          speed: 10,
+        })
+
+        const interactionContent = {
+          overlayType: 'memory-card',
+          title: card.title,
+        }
+        addInteractive(backPlane, interactionContent, {
+          interactionType: 'memory-card',
+          cardId: card.cardId,
+        })
+        addInteractive(frontPlane, interactionContent, {
+          interactionType: 'memory-card',
+          cardId: card.cardId,
+        })
+      })
+
+      const dreamAgam = createAgamSprite([8.3, 0.5, 2.8])
+      dreamAgam.scale.set(2.175, 5.475, 1.5)
+      if (dreamAgam.material) {
+        dreamAgam.material.opacity = 0.72
+      }
+      group.add(dreamAgam)
     },
     [addInteractive, createAgamSprite],
   )
@@ -1014,6 +1329,18 @@ export default function Game() {
       mixersRef.current = []
       agamSpriteRef.current = null
       hoveredRef.current = null
+      if (memoryResolveTimeoutRef.current) {
+        clearTimeout(memoryResolveTimeoutRef.current)
+        memoryResolveTimeoutRef.current = null
+      }
+      memoryGameRef.current = {
+        cardsById: new Map(),
+        firstCardId: null,
+        secondCardId: null,
+        matchedCardIds: new Set(),
+        locked: false,
+      }
+      setMemoryFeedback('')
 
       const group = new THREE.Group()
       worldGroupRef.current = group
@@ -1021,19 +1348,40 @@ export default function Game() {
       scene.add(group)
 
       if (index === 0) buildWorld0(group)
-      else if (index === 1) buildWorld1(group)
-      else buildWorld2(group)
+      else if (index === 1) buildWorld2(group)
+      else buildWorld1(group)
 
-      const cam = WORLD_CAMERAS[index]
+      const controls = controlsRef.current
+      if (controls) {
+        if (index === 1) {
+          controls.enablePan = false
+          controls.minDistance = 12
+          controls.maxDistance = 19
+          controls.minPolarAngle = 0.95
+          controls.maxPolarAngle = 1.48
+          controls.minAzimuthAngle = -0.52
+          controls.maxAzimuthAngle = 0.52
+        } else {
+          controls.enablePan = true
+          controls.minDistance = 7
+          controls.maxDistance = 40
+          controls.minPolarAngle = 0.2
+          controls.maxPolarAngle = Math.PI / 2 - 0.02
+          controls.minAzimuthAngle = -Infinity
+          controls.maxAzimuthAngle = Infinity
+        }
+      }
+
+      const cam = getWorldCamera(index)
       cameraRef.current.position.set(...cam.position)
-      controlsRef.current.target.set(...cam.target)
-      controlsRef.current.update()
+      controls.target.set(...cam.target)
+      controls.update()
     },
     [buildWorld0, buildWorld1, buildWorld2],
   )
 
   const resetCamera = useCallback(() => {
-    const cam = WORLD_CAMERAS[worldIndex]
+    const cam = getWorldCamera(worldIndex)
     cameraRef.current.position.set(...cam.position)
     controlsRef.current.target.set(...cam.target)
     controlsRef.current.update()
@@ -1076,6 +1424,11 @@ export default function Game() {
     setWorldIndex(0)
     worldIndexRef.current = 0
     setSelectedObject(null)
+    setMemoryFeedback('')
+    if (memoryResolveTimeoutRef.current) {
+      clearTimeout(memoryResolveTimeoutRef.current)
+      memoryResolveTimeoutRef.current = null
+    }
     if (worldGroupRef.current) {
       sceneRef.current?.remove(worldGroupRef.current)
       disposeObject(worldGroupRef.current)
@@ -1184,6 +1537,24 @@ export default function Game() {
     }
 
     const onClick = () => {
+      const setCardRevealed = (cardId, revealed) => {
+        const card = memoryGameRef.current.cardsById.get(cardId)
+        if (!card) return
+        card.isRevealed = revealed
+        const cardAnim = animatablesRef.current.find(
+          (item) => item.type === 'memoryCardFlip' && item.mesh === card.mesh,
+        )
+        if (cardAnim) {
+          cardAnim.targetRotationY = revealed ? Math.PI : 0
+        } else {
+          card.mesh.rotation.y = revealed ? Math.PI : 0
+          card.frontPlane.visible = revealed
+          if (card.frontFrame) card.frontFrame.visible = revealed
+          card.backPlane.visible = !revealed
+          if (card.backFrame) card.backFrame.visible = !revealed
+        }
+      }
+
       raycasterRef.current.setFromCamera(mouseRef.current, camera)
       const hits = raycasterRef.current.intersectObjects(
         interactiveObjectsRef.current,
@@ -1192,6 +1563,62 @@ export default function Game() {
       if (hits.length > 0) {
         let obj = hits[0].object
         while (obj && !obj.userData?.interactive) obj = obj.parent
+        if (obj?.userData?.interactionType === 'memory-card') {
+          if (worldIndexRef.current !== 1) return
+          const memoryState = memoryGameRef.current
+          const cardId = obj.userData.cardId
+          const card = memoryState.cardsById.get(cardId)
+          if (!card || memoryState.locked || card.isMatched || card.isRevealed) return
+
+          setCardRevealed(cardId, true)
+
+          if (!memoryState.firstCardId) {
+            memoryState.firstCardId = cardId
+            return
+          }
+
+          memoryState.secondCardId = cardId
+          memoryState.locked = true
+
+          const firstCard = memoryState.cardsById.get(memoryState.firstCardId)
+          const secondCard = memoryState.cardsById.get(memoryState.secondCardId)
+          const isMatch = firstCard && secondCard && firstCard.categoryId === secondCard.categoryId
+
+          if (isMatch) {
+            firstCard.isMatched = true
+            secondCard.isMatched = true
+            setCardRevealed(firstCard.cardId, true)
+            setCardRevealed(secondCard.cardId, true)
+            memoryState.matchedCardIds.add(firstCard.cardId)
+            memoryState.matchedCardIds.add(secondCard.cardId)
+            const matchOverlay = buildMemoryMatchOverlay(firstCard.categoryId)
+            if (matchOverlay) {
+              setSelectedObject(matchOverlay)
+            }
+            memoryState.firstCardId = null
+            memoryState.secondCardId = null
+            memoryState.locked = false
+
+            const matchedPairs = memoryState.matchedCardIds.size / 2
+            if (matchedPairs >= MEMORY_CATEGORIES.length) {
+              setMemoryFeedback('אַלּוּפִים! מְצָאתֶם אֶת כָּל הַזּוּגוֹת!')
+            } else {
+              setMemoryFeedback(`כָּל הַכָּבוֹד! נִמְצְאוּ ${matchedPairs} מִתּוֹךְ ${MEMORY_CATEGORIES.length} זוּגוֹת`)
+            }
+            return
+          }
+
+          setMemoryFeedback('נִסִּיתֶם כִּמְעַט! עוֹד נִסָּיוֹן.')
+          memoryResolveTimeoutRef.current = window.setTimeout(() => {
+            setCardRevealed(memoryState.firstCardId, false)
+            setCardRevealed(memoryState.secondCardId, false)
+            memoryState.firstCardId = null
+            memoryState.secondCardId = null
+            memoryState.locked = false
+          }, 850)
+          return
+        }
+
         if (obj?.userData?.content) {
           setSelectedObject(obj.userData.content)
         }
@@ -1246,10 +1673,21 @@ export default function Game() {
         } else if (item.type === 'rotate') {
           item.obj.rotation.x += item.speed * 0.01
           item.obj.rotation.y += item.speed * 0.015
-        } else if (item.type === 'starRotate') {
-          item.obj.rotation.y += item.speed
         } else if (item.type === 'cloud') {
           item.obj.position.x = item.baseX + Math.sin(elapsed * item.speed) * 0.5
+        } else if (item.type === 'memoryCardFlip') {
+          const diff = item.targetRotationY - item.mesh.rotation.y
+          if (Math.abs(diff) > 0.001) {
+            const easing = 1 - Math.exp(-item.speed * delta)
+            item.mesh.rotation.y += diff * easing
+          } else {
+            item.mesh.rotation.y = item.targetRotationY
+          }
+          const showFront = Math.cos(item.mesh.rotation.y) < 0
+          item.frontPlane.visible = showFront
+          if (item.frontFrame) item.frontFrame.visible = showFront
+          item.backPlane.visible = !showFront
+          if (item.backFrame) item.backFrame.visible = !showFront
         } else if (item.type === 'fishGlow' && item.sprite?.material) {
           const hoverBoost = item.isHovered ? 0.26 : 0
           const pulse = Math.sin(elapsed * 2.2 + item.phase) * item.pulseAmp
@@ -1268,6 +1706,9 @@ export default function Game() {
 
     return () => {
       cancelAnimationFrame(animationIdRef.current)
+      if (memoryResolveTimeoutRef.current) {
+        clearTimeout(memoryResolveTimeoutRef.current)
+      }
       renderer.domElement.removeEventListener('mousemove', onMouseMove)
       renderer.domElement.removeEventListener('click', onClick)
       window.removeEventListener('resize', onResize)
@@ -1278,7 +1719,7 @@ export default function Game() {
       renderer.dispose()
       container.removeChild(renderer.domElement)
     }
-  }, [])
+  }, [buildMemoryMatchOverlay])
 
   return (
     <div className="relative h-full w-full bg-black">
@@ -1290,12 +1731,20 @@ export default function Game() {
         <>
           <HUD
             worldIndex={worldIndex}
+            isDreamRoom={worldIndex === 1}
             onResetCamera={resetCamera}
             onFullscreen={handleFullscreen}
             onNextWorld={handleNextWorld}
             isLastWorld={worldIndex >= 2}
           />
           <WorldOverlay worldIndex={worldIndex} visible={showWorldBanner} />
+          {worldIndex === 1 && memoryFeedback ? (
+            <div className="pointer-events-none absolute top-20 left-1/2 z-30 -translate-x-1/2 px-4">
+              <div className="rounded-full border border-white/35 bg-[#151238]/85 px-5 py-2 text-center text-base font-bold text-white shadow-lg backdrop-blur-sm">
+                {memoryFeedback}
+              </div>
+            </div>
+          ) : null}
         </>
       )}
 

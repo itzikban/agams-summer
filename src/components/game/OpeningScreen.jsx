@@ -26,12 +26,23 @@ const BUBBLES = Array.from({ length: 10 }, () => ({
 
 const WORLDS = [
   {
-    label: 'אַקְוַרְיוּם',
+    label: 'הָאַקְוָרְיוּם בִּירוּשָׁלַיִם',
     color: '#0ea5e9',
     bg: '#e0f5ff',
     icon: (
       <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">
         <path d="M12 6c5 0 8.5 4 9.5 5.6.3.4.3 1 0 1.4C20.5 14.6 17 18 12 18S3.5 14.6 2.5 13a1.3 1.3 0 0 1 0-1.4C3.5 10 7 6 12 6Zm3.5 6a1.4 1.4 0 1 0-2.8 0 1.4 1.4 0 0 0 2.8 0Z" />
+      </svg>
+    ),
+  },
+  {
+    label: 'קיץ החלומות',
+    color: '#a855f7',
+    bg: '#f3e8ff',
+    icon: (
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">
+        <path d="M21 12.8A8.3 8.3 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z" />
+        <path d="M18 3.5 18.6 5 20 5.6 18.6 6.2 18 7.6 17.4 6.2 16 5.6 17.4 5 18 3.5Z" />
       </svg>
     ),
   },
@@ -44,17 +55,6 @@ const WORLDS = [
         <rect x="3" y="4" width="18" height="16" rx="2.5" />
         <circle cx="8.5" cy="9" r="1.6" fill="currentColor" stroke="none" />
         <path d="m4 18 5-5 4 4 3-3 4 4" />
-      </svg>
-    ),
-  },
-  {
-    label: 'חֲדַר חֲלוֹמוֹת',
-    color: '#a855f7',
-    bg: '#f3e8ff',
-    icon: (
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">
-        <path d="M21 12.8A8.3 8.3 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z" />
-        <path d="M18 3.5 18.6 5 20 5.6 18.6 6.2 18 7.6 17.4 6.2 16 5.6 17.4 5 18 3.5Z" />
       </svg>
     ),
   },
@@ -90,7 +90,7 @@ export default function OpeningScreen({ onStart }) {
 
         <p className="mx-auto mt-4 max-w-md text-xl font-medium leading-relaxed text-ink-soft sm:text-2xl">
           יוֹצְאִים לְהַרְפַּתְקָה בִּשְׁלוֹשָׁה עוֹלָמוֹת מַרְהִיבִים! לִחְצוּ עַל
-          הַדָּגִים וְהָאוֹבְּיֶיקְטִים כְּדֵי לְגַלּוֹת עֲלֵיהֶם דְּבָרִים מַגְנִיבִים.
+         הָאוֹבְּיֶיקְטִים כְּדֵי לְגַלּוֹת עֲלֵיהֶם דְּבָרִים מַגְנִיבִים.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">

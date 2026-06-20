@@ -6,16 +6,16 @@ const WORLD_BANNERS = [
     color: '#0ea5e9',
   },
   {
+    title: 'חֲדַר הַחֲלוֹמוֹת',
+    subtitle: 'מִשְׂחַק זִכָּרוֹן מָלֵא בְּחֲווָיוֹת שֶׁל אֲגַם',
+    effect: 'none',
+    color: '#a855f7',
+  },
+  {
     title: 'הַגַּלֶּרְיָה הָאָמָּנוּתִית',
     subtitle: 'צִיּוּרִים מַרְהִיבִים מְחַכִּים לָכֶם',
     effect: 'none',
     color: '#ec4899',
-  },
-  {
-    title: 'חֲדַר הַחֲלוֹמוֹת',
-    subtitle: 'כּוֹכָבִים, חַד־קֶרֶן וַחֲלוֹמוֹת מִתְעוֹרְרִים',
-    effect: 'stars',
-    color: '#a855f7',
   },
 ]
 
@@ -24,14 +24,6 @@ const OVERLAY_BUBBLES = Array.from({ length: 14 }, () => ({
   left: Math.random() * 100,
   duration: 4 + Math.random() * 6,
   delay: Math.random() * 4,
-}))
-
-const OVERLAY_STARS = Array.from({ length: 24 }, () => ({
-  size: 2 + Math.random() * 4,
-  left: Math.random() * 100,
-  top: Math.random() * 100,
-  duration: 2 + Math.random() * 3,
-  delay: Math.random() * 2,
 }))
 
 function BubbleEffect() {
@@ -55,27 +47,6 @@ function BubbleEffect() {
   )
 }
 
-function StarEffect() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      {OVERLAY_STARS.map((s, i) => (
-        <div
-          key={i}
-          className="animate-star absolute rounded-full bg-white"
-          style={{
-            width: `${s.size}px`,
-            height: `${s.size}px`,
-            left: `${s.left}%`,
-            top: `${s.top}%`,
-            animationDuration: `${s.duration}s`,
-            animationDelay: `${s.delay}s`,
-          }}
-        />
-      ))}
-    </div>
-  )
-}
-
 export default function WorldOverlay({ worldIndex, visible }) {
   if (!visible) return null
 
@@ -84,7 +55,6 @@ export default function WorldOverlay({ worldIndex, visible }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-40 flex items-start justify-center pt-24 sm:pt-28">
       {banner.effect === 'bubbles' && <BubbleEffect />}
-      {banner.effect === 'stars' && <StarEffect />}
 
       <div className="clay-card animate-pop-in relative z-10 mx-4 max-w-md px-8 py-6 text-center">
         <h2
