@@ -1,0 +1,76 @@
+{
+  "_comment": "Known aquarium models from poly.pizza (Quaternius, CC0). Use: npm run download-model -- --all",
+  "models": [
+    {
+      "name": "shark",
+      "id": "AyHTK3zUSG",
+      "title": "Shark (Quaternius)",
+      "url": "https://static.poly.pizza/d2d374ea-eb1d-4659-8cc7-816a83b82470.glb",
+      "page": "https://poly.pizza/m/AyHTK3zUSG"
+    },
+    {
+      "name": "puffer",
+      "id": "UKHtgpxTOk",
+      "title": "Puffer fish (Quaternius)",
+      "url": "https://static.poly.pizza/2b8ee3e9-9fa3-458a-91a8-3d356dc8e6a5.glb",
+      "page": "https://poly.pizza/m/UKHtgpxTOk"
+    },
+    {
+      "name": "fish",
+      "id": "769fHo3eEB",
+      "title": "Clownfish (Quaternius)",
+      "url": "https://static.poly.pizza/f28280ed-888d-4d9b-9d13-af2baf36b749.glb",
+      "page": "https://poly.pizza/m/769fHo3eEB"
+    },
+    {
+      "name": "whale",
+      "id": "JGFwp6xWgk",
+      "title": "Whale (Quaternius)",
+      "url": "https://static.poly.pizza/7300e697-2543-4a9a-a77d-dedf29251fd7.glb",
+      "page": "https://poly.pizza/m/JGFwp6xWgk"
+    },
+    {
+      "name": "octopus",
+      "id": "Z6O59Ps7CW",
+      "title": "Dead Octopus (Quaternius)",
+      "url": "https://static.poly.pizza/81f686be-a72d-44f6-b946-6014b0d4ae83.glb",
+      "page": "https://poly.pizza/m/Z6O59Ps7CW"
+    },
+    {
+      "name": "coral-reef-set",
+      "id": "74GL45Fvdh",
+      "title": "Coral Reef Set (CC0)",
+      "page": "https://poly.pizza/m/74GL45Fvdh"
+    },
+    {
+      "name": "rock-kenney",
+      "id": "iEKF2FGasY",
+      "title": "Rock Kenney (CC0)",
+      "page": "https://poly.pizza/m/iEKF2FGasY"
+    },
+    {
+      "name": "rock-flat-kenney",
+      "id": "CrSoV13mCU",
+      "title": "Rock Flat Kenney (CC0)",
+      "page": "https://poly.pizza/m/CrSoV13mCU"
+    },
+    {
+      "name": "tall-grass",
+      "id": "JSIYtscPmP",
+      "title": "Tall Grass (CC0)",
+      "page": "https://poly.pizza/m/JSIYtscPmP"
+    },
+    {
+      "name": "sea-anemone",
+      "id": "5mWGVL6VgMd",
+      "title": "Sea Anemone (CC-BY)",
+      "page": "https://poly.pizza/m/5mWGVL6VgMd"
+    },
+    {
+      "name": "chest-gold",
+      "id": "4jqKCGHpUO",
+      "title": "Chest Gold (CC0)",
+      "page": "https://poly.pizza/m/4jqKCGHpUO"
+    }
+  ]
+}

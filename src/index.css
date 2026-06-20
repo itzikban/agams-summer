@@ -1,0 +1,293 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Design tokens — kid-friendly "Claymorphism" system
+   Learning blue + play yellow + fun pink, on a bright sky bg.
+   ============================================================ */
+@theme {
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-secondary: #f59e0b;
+  --color-secondary-dark: #d97706;
+  --color-accent: #ec4899;
+  --color-accent-dark: #db2777;
+  --color-grass: #22c55e;
+  --color-grass-dark: #16a34a;
+
+  --color-sky: #eff6ff;
+  --color-ink: #0f172a;
+  --color-ink-soft: #334155;
+  --color-muted: #f1f5fd;
+  --color-line: #dbe7fb;
+
+  --font-display: "Varela Round", "Rubik", sans-serif;
+  --font-body: "Rubik", "Heebo", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+
+/* ============================================================
+   Surfaces
+   ============================================================ */
+
+/* Bright, cheerful full-screen background for menu screens */
+.kid-sky {
+  background:
+    radial-gradient(1100px 700px at 15% -10%, #bfe3ff 0%, transparent 55%),
+    radial-gradient(900px 650px at 95% 0%, #ffe2b8 0%, transparent 50%),
+    radial-gradient(1000px 800px at 50% 120%, #c8f0ff 0%, transparent 55%),
+    linear-gradient(180deg, #5fb8f5 0%, #8fd2f7 45%, #d6f1ff 100%);
+}
+
+/* Soft clay card: thick light surface, double shadow, friendly border */
+.clay-card {
+  background: #ffffff;
+  border: 3px solid #ffffff;
+  border-radius: 32px;
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.9) inset,
+    0 18px 40px -12px rgba(13, 42, 92, 0.45),
+    0 8px 18px -10px rgba(13, 42, 92, 0.35);
+}
+
+/* Frosted pill used over the live 3D scene — stays high contrast */
+.hud-pill {
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  box-shadow:
+    0 6px 16px -6px rgba(13, 42, 92, 0.5),
+    0 2px 4px rgba(13, 42, 92, 0.25);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* ============================================================
+   Pop buttons — chunky, tactile, satisfying to press
+   Set --btn / --btn-edge to recolor.
+   ============================================================ */
+.btn-pop {
+  --btn: var(--color-primary);
+  --btn-edge: var(--color-primary-dark);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: none;
+  border-radius: 9999px;
+  background: var(--btn);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    0 7px 0 var(--btn-edge),
+    0 12px 22px -6px rgba(13, 42, 92, 0.45);
+  transition:
+    transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 160ms ease,
+    filter 160ms ease;
+}
+
+.btn-pop:hover {
+  transform: translateY(-2px);
+  filter: saturate(1.08) brightness(1.04);
+  box-shadow:
+    0 9px 0 var(--btn-edge),
+    0 18px 28px -8px rgba(13, 42, 92, 0.5);
+}
+
+.btn-pop:active {
+  transform: translateY(5px);
+  box-shadow:
+    0 2px 0 var(--btn-edge),
+    0 5px 10px -4px rgba(13, 42, 92, 0.5);
+}
+
+.btn-pop:focus-visible {
+  outline: 4px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.btn-primary {
+  --btn: var(--color-primary);
+  --btn-edge: var(--color-primary-dark);
+}
+.btn-accent {
+  --btn: var(--color-accent);
+  --btn-edge: var(--color-accent-dark);
+}
+.btn-secondary {
+  --btn: var(--color-secondary);
+  --btn-edge: var(--color-secondary-dark);
+}
+.btn-grass {
+  --btn: var(--color-grass);
+  --btn-edge: var(--color-grass-dark);
+}
+
+/* Round icon button (white) for HUD / close actions */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--color-ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    0 6px 14px -6px rgba(13, 42, 92, 0.5),
+    0 2px 4px rgba(13, 42, 92, 0.2);
+  transition:
+    transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 160ms ease;
+}
+.btn-icon:hover {
+  transform: translateY(-2px) scale(1.04);
+  background: #ffffff;
+}
+.btn-icon:active {
+  transform: translateY(1px) scale(0.97);
+}
+.btn-icon:focus-visible {
+  outline: 4px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   Animations
+   ============================================================ */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) translateY(20px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.03) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-120vh) scale(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.5s ease-out forwards;
+}
+.animate-fade-out {
+  animation: fade-out 0.5s ease-in forwards;
+}
+.animate-pop-in {
+  animation: pop-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.animate-float {
+  animation: float-soft 4s ease-in-out infinite;
+}
+.animate-wiggle {
+  animation: wiggle 2.5s ease-in-out infinite;
+}
+.animate-bubble {
+  animation: bubble-rise linear infinite;
+}
+.animate-star {
+  animation: star-twinkle ease-in-out infinite;
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,79 @@
+      const addFishAnimatable = (fishGroup, bobSpeed, bobPhase) => {
+        group.add(fishGroup)
+        animatablesRef.current.push({
+          obj: fishGroup,
+          type: 'fish',
+          baseY: fishGroup.position.y,
+          speed: bobSpeed ?? 0.5 + Math.random() * 0.5,
+          phase: bobPhase ?? Math.random() * Math.PI * 2,
+        })
+      }
+
+      const gltfLoader = new GLTFLoader()
+
+      const loadFishModel = (path, fishGroup, content, options = {}) => {
+        const {
+          scale = 0.5,
+          rotationY = -Math.PI / 2,
+          position = [0, 1, 0],
+          groupRotationY = 0,
+          bobSpeed,
+          bobPhase,
+        } = options
+
+        fishGroup.position.set(...position)
+        fishGroup.rotation.y = groupRotationY
+        addFishAnimatable(fishGroup, bobSpeed, bobPhase)
+
+        gltfLoader.load(path, (gltf) => {
+          if (!fishGroup.parent) return
+
+          const model = gltf.scene
+          model.scale.setScalar(scale)
+          model.rotation.y = rotationY
+
+          let mainMesh = null
+          model.traverse((child) => {
+            if (!child.isMesh) return
+            if (Array.isArray(child.material)) {
+              child.material = child.material.map((mat) => {
+                const cloned = mat.clone()
+                cloned.emissive = new THREE.Color('#000000')
+                cloned.emissiveIntensity = 0
+                return cloned
+              })
+            } else {
+              child.material = child.material.clone()
+              child.material.emissive = new THREE.Color('#000000')
+              child.material.emissiveIntensity = 0
+            }
+            if (!mainMesh) mainMesh = child
+          })
+
+          if (mainMesh) addInteractive(mainMesh, content)
+
+          if (gltf.animations?.length) {
+            const swimClip =
+              gltf.animations.find((clip) => /swim/i.test(clip.name)) ??
+              gltf.animations[0]
+            const mixer = new THREE.AnimationMixer(model)
+            const action = mixer.clipAction(swimClip, model)
+            action.setLoop(THREE.LoopRepeat, Infinity)
+            action.clampWhenFinished = false
+            action.play()
+            mixersRef.current.push(mixer)
+          }
+
+          fishGroup.add(model)
+        })
+      }
+
+      AQUARIUM_CREATURES.forEach((creature) => {
+        const fishGroup = new THREE.Group()
+        loadFishModel(creature.model, fishGroup, creature, {
+          position: creature.position,
+          rotationY: -Math.PI / 2,
+          groupRotationY: creature.rotationY,
+          scale: creature.scale,
+        })
+      })

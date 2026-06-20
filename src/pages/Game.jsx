@@ -1,0 +1,1345 @@
+import { useEffect, useRef, useState, useCallback } from 'react'
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import OpeningScreen from '../components/game/OpeningScreen'
+import HUD from '../components/game/HUD'
+import WorldOverlay from '../components/game/WorldOverlay'
+import InfoOverlay from '../components/game/InfoOverlay'
+
+const ENV_MODELS = {
+  coralReefSet: '/assets/models/coral-reef-set.glb',
+  rockKenney: '/assets/models/rock-kenney.glb',
+  rockFlatKenney: '/assets/models/rock-flat-kenney.glb',
+  tallGrass: '/assets/models/tall-grass.glb',
+  chestGold: '/assets/models/chest-gold.glb',
+}
+
+const ASSETS = {
+  agamSprite: '/assets/agam.png',
+  sharkPhoto: '/assets/fish/shark-real.png',
+  pufferPhoto: '/assets/fish/puffer-real.jpg',
+  tropicalFishPhoto: '/assets/fish/tropical-real.jpg',
+  whalePhoto: '/assets/fish/whale-real.jpg',
+  octopusPhoto: '/assets/fish/octopus-real.jpg',
+  sandTexture: '/assets/textures/coast_sand_01_diff_1k.jpg',
+  frida1: '/assets/art/frida-1.png',
+  frida2: '/assets/art/frida-2.png',
+  frida3: '/assets/art/frida-3.png',
+  vangogh1: '/assets/art/vangogh-1.jpg',
+  vangogh2: '/assets/art/vangogh-2.jpg',
+  vangogh3: '/assets/art/vangogh-3.jpg',
+  picasso1: '/assets/art/picasso-1.jpg',
+  picasso2: '/assets/art/picasso-2.jpg',
+  picasso3: '/assets/art/picasso-3.jpg',
+  qrCode: '/assets/qr-placeholder.png',
+  qrLink: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  sharkModel: '/assets/models/shark.glb',
+  pufferModel: '/assets/models/puffer.glb',
+  fishModel: '/assets/models/fish.glb',
+  whaleModel: '/assets/models/whale.glb',
+  octopusModel: '/assets/models/octopus.glb',
+}
+
+const FINISH_BUBBLES = Array.from({ length: 12 }, () => ({
+  size: 14 + Math.random() * 26,
+  left: Math.random() * 100,
+  duration: 7 + Math.random() * 7,
+  delay: Math.random() * 6,
+}))
+
+const WORLD_CAMERAS = [
+  { position: [0, 3, 12], target: [0, 0, 0] },
+  { position: [0, 2, 10], target: [0, 1, 0] },
+  { position: [0, 3, 14], target: [0, 1, 0] },
+]
+
+const AQUARIUM_CREATURES = [
+  {
+    key: 'shark',
+    title: 'כָּרִישׁ לָבָן',
+    text: 'כְּרִישֵׁי שׁוּנִית הֵם שַׂחְיָנִים מְצוּיָּנִים שֶׁחַיִּים בְּיַמִּים חַמִּים. הֵם מְסַיְּרִים בֵּין הָאַלְמוֹגִים וּמְחַפְּשִׂים דָּגִים קְטַנִּים. אַל דְּאָגָה — בָּאַקְוַרְיוּם שֶׁלָּנוּ הֵם רְעֵבִים רַק לְיֶדַע!',
+    overlayType: 'fish',
+    imageUrl: ASSETS.sharkPhoto,
+    model: ASSETS.sharkModel,
+    position: [-3.5, 1.2, 2.5],
+    rotationY: Math.PI / 4,
+    scale: 0.5,
+  },
+  {
+    key: 'puffer',
+    title: 'אַבּוּ נַפְחָא',
+    text: 'הַכִּירוּ אֶת אַבּוּ נַפְחָא! (הַשֵּׁם הָרִשְׁמִי שֶׁלּוֹ בְּעִבְרִית הוּא נַפְחִית אוֹ דַּג נַפְחָא).\n\nדַּמְיְנוּ דָּג קָטָן וְחָמוּד שֶׁשּׂוֹחֶה לוֹ בַּיָּם, אֲבָל בְּרֶגַע שֶׁהוּא נִבְהָל אוֹ מַרְגִּישׁ סַכָּנָה – בּוּם! הוּא הוֹפֵךְ לְבַּלּוֹן עָגוֹל, גָּדוֹל וּמָלֵא בְּקוֹצִים!',
+    overlayType: 'fish',
+    imageUrl: ASSETS.pufferPhoto,
+    model: ASSETS.pufferModel,
+    position: [4, 0.9, -1.5],
+    rotationY: -Math.PI / 3,
+    scale: 0.32,
+  },
+  {
+    key: 'tropical-fish',
+    title: 'דָּג טְרוֹפִּי',
+    text: 'דָּגִים טְרוֹפִּיִּים צִבְעוֹנִיִּים חַיִּים בְּשׁוּנִיּוֹת אַלְמוֹגִים חַמּוֹת. הֵם שׂוֹחִים בִּלְהָקוֹת קְטַנּוֹת וּמְאִירִים אֶת הַיָּם בִּגְוָנִים שֶׁל כָּתוֹם, צָהֹב וְכָחוֹל.',
+    overlayType: 'fish',
+    imageUrl: ASSETS.tropicalFishPhoto,
+    model: ASSETS.fishModel,
+    position: [-1.5, 2.3, -3.5],
+    rotationY: Math.PI / 6,
+    scale: 0.38,
+  },
+  {
+    key: 'whale',
+    title: 'לִוְיָתָן',
+    text: 'הַלִּוְיָתָן הוּא אֶחָד מִבַּעֲלֵי הַחַיִּים הַגְּדוֹלִים בְּיוֹתֵר עַל כַּדּוּר הָאָרֶץ! לְמָרוֹת גָּדְלוֹ הָעָצוּם, הוּא אוֹכֵל בְּעִקָּר פְּלַנְקְטוֹן קָטָן וְשׂוֹחֶה בַּעֲדִינוּת בַּיַּמִּים הָעֲמֻקִּים.',
+    overlayType: 'fish',
+    imageUrl: ASSETS.whalePhoto,
+    model: ASSETS.whaleModel,
+    position: [0.5, 1.6, -5.5],
+    rotationY: 0,
+    scale: 0.8,
+  },
+  {
+    key: 'octopus',
+    title: 'תַּמְנוּן',
+    text: 'לַתַּמְנוּן שְׁמוֹנֶה זְרוֹעוֹת חֲכָמוֹת שֶׁיְּכוֹלוֹת לִפְתֹּחַ צִדְפּוֹת וְלִטְפֹּס עַל סְלָעִים. הוּא יוֹדֵעַ לְהִסְתַּוּוֹת וּלְשַׁנּוֹת צֶבַע כְּדֵי לְהִתְחַבֵּא מִטּוֹרְפִים!',
+    overlayType: 'fish',
+    imageUrl: ASSETS.octopusPhoto,
+    model: ASSETS.octopusModel,
+    position: [3.5, 1.1, 3.5],
+    rotationY: -Math.PI / 2,
+    scale: 0.45,
+  },
+]
+
+const FRIDA_BIO = `פְרִידָה קָאלוֹ נֶחְשֶׁבֶת לְאַחַת הָאֳמָנִיּוֹת הַגְּדוֹלוֹת וְהַמַּשְׁפִּיעוֹת, וִידוּעָה בִּזְכוּת צִיּוּרֵי הַדְּיוֹקָן הָעַצְמִי שֶׁלָּהּ (צִיּוּרִים שֶׁבָּהֶם צִיְּרָה אֶת עַצְמָהּ). הִיא הָפְכָה אֶת הַגַּבָּה הַמְּחֻבֶּרֶת שֶׁלָּהּ לְסִימַן הַהֶכֵּר שֶׁלָּהּ, וְהִדְגִּישָׁה אוֹתָהּ בְּצִיּוּרֶיהָ בְּמִכְוָן כְּדֵי לְסַמֵּל קַבָּלָה עַצְמִית וְיֹפִי מְיֻחָד.
+
+אֶפְשָׁר לַחְשֹׁב עַל הַגַּבָּה שֶׁל פְּרִידָה כַּהֶפֶךְ הַמֻּחְלָט מִ״אוֹת קַיִן״ מֵהַתּוֹרָה: בְּעוֹד שֶׁ״אוֹת קַיִן״ הָיָה סִימָן שֶׁל עֹנֶשׁ וּבוּשָׁה שֶׁנִּתַּן לְקַיִן אַחֲרֵי שֶׁעָשָׂה מַעֲשֶׂה רַע, הַסִּימָן שֶׁל פְּרִידָה הוּא אוֹת שֶׁל גַּאֲוָה! הִיא מְלַמֶּדֶת אוֹתָנוּ שֶׁסִּימָן שֶׁמְּיַחֵד אוֹתָנוּ הוּא לֹא מַשֶּׁהוּ שֶׁצָּרִיךְ לְהִתְבַּיֵּשׁ בּוֹ אוֹ לְהַסְתִּיר, אֶלָּא בְּדִיּוּק מַה שֶּׁהוֹפֵךְ אוֹתָנוּ לְאוֹתֶנְטִיִּים, מְיֻחָדִים וְיָפִים.`
+
+const VAN_GOGH_BIO = `צַיָּר הוֹלַנְדִּי מְפֻרְסָם שֶׁחַי לִפְנֵי כְּ־150 שָׁנָה. וַאן גּוֹךְ יָדוּעַ בְּעִקָּר בִּזְכוּת הַדֶּרֶךְ שֶׁבָּהּ הִשְׁתַּמֵּשׁ בִּצְבָעִים עַזִּים וּבִמְשִׁיכוֹת מִכְחוֹל עָבוֹת, בּוֹלְטוֹת וּמִתְפַּתְּלוֹת. הוּא לֹא נִסָּה לְצַיֵּר דְּבָרִים בְּדִיּוּק כְּפִי שֶׁהֵם נִרְאִים בַּמְּצִיאוּת, אֶלָּא נִסָּה לְהַעֲבִיר אֶת הָרֶגֶשׁ שֶׁלּוֹ דֶּרֶךְ הַצִּיּוּר. בְּצִיּוּרוֹ הַמְּפֻרְסָם ״לֵיל כּוֹכָבִים״, לְמָשָׁל, הַשָּׁמַיִם נִרְאִים כְּאִלּוּ הֵם מִסְתַּחְרְרִים וְזָזִים.`
+
+const PICASSO_BIO = `צַיָּר וּפַסָּל סְפָרַדִּי שֶׁנֶּחְשָׁב לְאֶחָד הָאֳמָנִים הַמַּשְׁפִּיעִים בְּיוֹתֵר בַּמֵּאָה הַ־20. פִּיקָאסוֹ אָהַב לְפָרֵק אֶת מַה שֶׁהוּא רָאָה לִצּוּרוֹת הַנְדָּסִיּוֹת (כְּמוֹ קֻבִּיּוֹת, מְשֻׁלָּשִׁים וְעִגּוּלִים) וְאָז לְהַרְכִּיב אוֹתָם מֵחָדָשׁ בְּצוּרָה מַפְתִּיעָה. הַסִּגְנוֹן הַזֶּה נִקְרָא קוּבִּיזְם. בַּצִּיּוּרִים שֶׁלּוֹ אֶפְשָׁר לִפְעָמִים לִרְאוֹת פָּנִים שֶׁל אָדָם מֵהַצַּד (פְּרוֹפִיל) וּמֵהַחֲזִית בְּעֵת וּבְעוֹנָה אַחַת!`
+
+const ARTISTS = [
+  {
+    id: 'frida-kahlo',
+    name: 'פְרִידָה קָאלוֹ',
+    wall: 'center',
+    bio: FRIDA_BIO,
+    paintings: [
+      { title: 'דְּיוֹקָן פְּרִידָה - פְּרָחִים', imageUrl: ASSETS.frida1 },
+      { title: 'פְּרִידָה בִּצְבָעִים חַמִּים', imageUrl: ASSETS.frida2 },
+      { title: 'פְּרִידָה בְּסִגְנוֹן שָׂמֵחַ', imageUrl: ASSETS.frida3 },
+    ],
+  },
+  {
+    id: 'vincent-van-gogh',
+    name: 'וִינְסֶנְט וַאן גּוֹךְ',
+    wall: 'left',
+    bio: VAN_GOGH_BIO,
+    paintings: [
+      { title: 'לֵיל כּוֹכָבִים', imageUrl: ASSETS.vangogh1 },
+      { title: 'חַמָּנִיּוֹת', imageUrl: ASSETS.vangogh2 },
+      { title: 'חֲדַר הַשֵּׁנָה בְּאַרְל', imageUrl: ASSETS.vangogh3 },
+    ],
+  },
+  {
+    id: 'pablo-picasso',
+    name: 'פַּבְלוֹ פִּיקָאסוֹ',
+    wall: 'right',
+    bio: PICASSO_BIO,
+    paintings: [
+      { title: 'הָעֲלָמוֹת מֵאָבִינְיוֹן', imageUrl: ASSETS.picasso1 },
+      { title: 'שְׁלוֹשָׁה מוּזִיקָאִים', imageUrl: ASSETS.picasso2 },
+      { title: 'נַעֲרָה עִם מַנְדּוֹלִינָה', imageUrl: ASSETS.picasso3 },
+    ],
+  },
+]
+
+const UNICORN_CONTENT = {
+  title: 'חַד־קֶרֶן חֲלוֹמִי',
+  text: 'חַד־קֶרֶן לָבָן וּמַבְרִיק שֶׁחַי בַּחֲדַר הַחֲלוֹמוֹת. אֲגַם אוֹהֶבֶת לְדַמְיֵן אוֹתוֹ רָץ בֵּין הַכּוֹכָבִים.',
+  emoji: '🦄',
+  overlayType: 'unicorn',
+}
+
+const QR_CONTENT = {
+  title: 'קּוֹד QR',
+  text: 'סִרְקוּ אֶת הַקּוֹד כְּדֵי לְגַלּוֹת סִרְטוֹן מְיֻחָד שֶׁל אֲגַם!',
+  imageUrl: ASSETS.qrCode,
+  link: ASSETS.qrLink,
+  overlayType: 'qr',
+}
+
+function loadEnvironmentModel(path) {
+  const loader = new GLTFLoader()
+  return new Promise((resolve, reject) => {
+    loader.load(path, (gltf) => resolve(gltf.scene), undefined, reject)
+  })
+}
+
+function scatterOnFloor(template, group, count, options = {}) {
+  const {
+    spreadX = 16,
+    spreadZ = 16,
+    baseY = -2,
+    minScale = 0.5,
+    maxScale = 1.2,
+    yJitter = 0,
+  } = options
+
+  const clones = []
+  for (let i = 0; i < count; i += 1) {
+    const clone = template.clone()
+    const scale = minScale + Math.random() * (maxScale - minScale)
+    clone.scale.setScalar(scale)
+    clone.position.set(
+      (Math.random() - 0.5) * spreadX,
+      baseY + Math.random() * yJitter,
+      (Math.random() - 0.5) * spreadZ,
+    )
+    clone.rotation.y = Math.random() * Math.PI * 2
+    clone.rotation.x = (Math.random() - 0.5) * 0.25
+    clone.rotation.z = (Math.random() - 0.5) * 0.25
+    group.add(clone)
+    clones.push(clone)
+  }
+  return clones
+}
+
+function disposeObject(obj) {
+  obj.traverse((child) => {
+    if (child.geometry) child.geometry.dispose()
+    if (child.material) {
+      if (Array.isArray(child.material)) {
+        child.material.forEach((m) => {
+          if (m.map) m.map.dispose()
+          m.dispose()
+        })
+      } else {
+        if (child.material.map) child.material.map.dispose()
+        child.material.dispose()
+      }
+    }
+  })
+}
+
+function createWallLabelTexture(text, options = {}) {
+  const {
+    width = 1024,
+    height = 512,
+    background = '#ffffff',
+    foreground = '#1f2937',
+    border = '#f59e0b',
+  } = options
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  ctx.fillStyle = background
+  ctx.fillRect(0, 0, width, height)
+
+  ctx.strokeStyle = border
+  ctx.lineWidth = 24
+  ctx.strokeRect(12, 12, width - 24, height - 24)
+
+  ctx.fillStyle = foreground
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.direction = 'rtl'
+  ctx.font = 'bold 96px sans-serif'
+  ctx.fillText(text, width / 2, height / 2)
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.needsUpdate = true
+  return texture
+}
+
+export default function Game() {
+  const containerRef = useRef(null)
+  const rendererRef = useRef(null)
+  const sceneRef = useRef(null)
+  const cameraRef = useRef(null)
+  const controlsRef = useRef(null)
+  const mixersRef = useRef([])
+  const interactiveObjectsRef = useRef([])
+  const agamSpriteRef = useRef(null)
+  const worldGroupRef = useRef(null)
+  const worldIndexRef = useRef(0)
+  const raycasterRef = useRef(new THREE.Raycaster())
+  const mouseRef = useRef(new THREE.Vector2())
+  const hoveredRef = useRef(null)
+  const animatablesRef = useRef([])
+  const clockRef = useRef(new THREE.Clock())
+  const animationIdRef = useRef(null)
+
+  const [gameState, setGameState] = useState('opening')
+  const [worldIndex, setWorldIndex] = useState(0)
+  const [selectedObject, setSelectedObject] = useState(null)
+  const [showWorldBanner, setShowWorldBanner] = useState(false)
+
+  const addInteractive = useCallback((mesh, content) => {
+    mesh.userData = {
+      interactive: true,
+      overlayType: content.overlayType,
+      content,
+    }
+    interactiveObjectsRef.current.push(mesh)
+    return mesh
+  }, [])
+
+  const createAgamSprite = useCallback((position) => {
+    const loader = new THREE.TextureLoader()
+    const texture = loader.load(ASSETS.agamSprite)
+    const mat = new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      alphaTest: 0.1,
+      depthWrite: false,
+      sizeAttenuation: true,
+    })
+    const sprite = new THREE.Sprite(mat)
+    sprite.scale.set(2.2, 5.5, 1)
+    sprite.renderOrder = 999
+    sprite.position.set(...position)
+    agamSpriteRef.current = sprite
+    return sprite
+  }, [])
+
+  const buildWorld0 = useCallback(
+    (group) => {
+      const scene = sceneRef.current
+      scene.background = new THREE.Color('#0a4a7a')
+      scene.fog = new THREE.FogExp2('#1a6ba8', 0.022)
+
+      const hemi = new THREE.HemisphereLight('#7ec8e8', '#0a3060', 0.9)
+      group.add(hemi)
+
+      const sun = new THREE.DirectionalLight('#b3e5fc', 1.4)
+      sun.position.set(3, 12, 5)
+      group.add(sun)
+
+      const causticLight = new THREE.PointLight('#88d8ff', 0.6, 15)
+      causticLight.position.set(0, 4, 0)
+      group.add(causticLight)
+      animatablesRef.current.push({
+        type: 'caustic',
+        light: causticLight,
+        baseIntensity: 0.6,
+        phase: Math.random() * Math.PI * 2,
+      })
+
+      const texLoader = new THREE.TextureLoader()
+      const sandTex = texLoader.load(ASSETS.sandTexture)
+      sandTex.wrapS = THREE.RepeatWrapping
+      sandTex.wrapT = THREE.RepeatWrapping
+      sandTex.repeat.set(6, 6)
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 30),
+        new THREE.MeshStandardMaterial({
+          map: sandTex,
+          color: '#c8b89a',
+          roughness: 0.95,
+        }),
+      )
+      floor.rotation.x = -Math.PI / 2
+      floor.position.y = -2
+      group.add(floor)
+
+      const targetGroup = group
+      const targetWorldIndex = 0
+
+      const addFishAnimatable = (fishGroup, bobSpeed, bobPhase) => {
+        group.add(fishGroup)
+        animatablesRef.current.push({
+          obj: fishGroup,
+          type: 'fish',
+          baseY: fishGroup.position.y,
+          speed: bobSpeed ?? 0.5 + Math.random() * 0.5,
+          phase: bobPhase ?? Math.random() * Math.PI * 2,
+        })
+      }
+
+      const gltfLoader = new GLTFLoader()
+
+      const createPufferClickProxy = (fishGroup, model) => {
+        model.updateMatrixWorld(true)
+        fishGroup.updateMatrixWorld(true)
+        const bounds = new THREE.Box3().setFromObject(model)
+        const size = bounds.getSize(new THREE.Vector3())
+        const centerWorld = bounds.getCenter(new THREE.Vector3())
+        const centerLocal = fishGroup.worldToLocal(centerWorld.clone())
+        const paddedSize = size.multiplyScalar(1.18)
+        const proxy = new THREE.Mesh(
+          new THREE.BoxGeometry(
+            Math.max(paddedSize.x, 0.5),
+            Math.max(paddedSize.y, 0.5),
+            Math.max(paddedSize.z, 0.5),
+          ),
+          new THREE.MeshBasicMaterial({
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+          }),
+        )
+        proxy.name = 'puffer-click-proxy'
+        proxy.position.copy(centerLocal)
+        fishGroup.add(proxy)
+        return proxy
+      }
+
+      const loadFishModel = (path, fishGroup, content, options = {}) => {
+        const {
+          scale = 0.5,
+          rotationY = -Math.PI / 2,
+          position = [0, 1, 0],
+          groupRotationY = 0,
+          bobSpeed,
+          bobPhase,
+        } = options
+
+        fishGroup.position.set(...position)
+        fishGroup.rotation.y = groupRotationY
+        addFishAnimatable(fishGroup, bobSpeed, bobPhase)
+
+        gltfLoader.load(
+          path,
+          (gltf) => {
+            if (
+              worldGroupRef.current !== targetGroup ||
+              worldIndexRef.current !== targetWorldIndex
+            ) {
+              return
+            }
+
+            const model = gltf.scene
+            model.scale.setScalar(scale)
+            model.rotation.y = rotationY
+
+            let mainMesh = null
+            model.traverse((child) => {
+              if (!child.isMesh) return
+              if (Array.isArray(child.material)) {
+                child.material = child.material.map((mat) => {
+                  const cloned = mat.clone()
+                  cloned.emissive = new THREE.Color('#000000')
+                  cloned.emissiveIntensity = 0
+                  return cloned
+                })
+              } else {
+                child.material = child.material.clone()
+                child.material.emissive = new THREE.Color('#000000')
+                child.material.emissiveIntensity = 0
+              }
+              if (!mainMesh) mainMesh = child
+            })
+
+            fishGroup.add(model)
+
+            if (mainMesh) {
+              const interactiveTarget =
+                content?.key === 'puffer'
+                  ? createPufferClickProxy(fishGroup, model)
+                  : mainMesh
+
+              addInteractive(interactiveTarget, content)
+              interactiveTarget.userData.hoverMesh = mainMesh
+              if (content.overlayType === 'fish') {
+                const glowCanvas = document.createElement('canvas')
+                glowCanvas.width = 256
+                glowCanvas.height = 256
+                const glowCtx = glowCanvas.getContext('2d')
+                if (glowCtx) {
+                  const gradient = glowCtx.createRadialGradient(128, 128, 28, 128, 128, 128)
+                  gradient.addColorStop(0, 'rgba(190, 235, 255, 0.9)')
+                  gradient.addColorStop(0.45, 'rgba(72, 187, 255, 0.32)')
+                  gradient.addColorStop(1, 'rgba(72, 187, 255, 0)')
+                  glowCtx.fillStyle = gradient
+                  glowCtx.fillRect(0, 0, 256, 256)
+                  const glowTexture = new THREE.CanvasTexture(glowCanvas)
+                  const glowSprite = new THREE.Sprite(
+                    new THREE.SpriteMaterial({
+                      map: glowTexture,
+                      transparent: true,
+                      opacity: 0.26,
+                      depthWrite: false,
+                      blending: THREE.AdditiveBlending,
+                    }),
+                  )
+                  glowSprite.scale.setScalar(2.7)
+                  glowSprite.position.set(0, 0.25, 0)
+                  fishGroup.add(glowSprite)
+                  interactiveTarget.userData.glow = glowSprite
+                  animatablesRef.current.push({
+                    type: 'fishGlow',
+                    sprite: glowSprite,
+                    baseOpacity: 0.2 + Math.random() * 0.08,
+                    pulseAmp: 0.04 + Math.random() * 0.02,
+                    phase: Math.random() * Math.PI * 2,
+                    isHovered: false,
+                  })
+                }
+              }
+            }
+
+            if (gltf.animations?.length) {
+              const swimClip =
+                gltf.animations.find((clip) => /swim/i.test(clip.name)) ??
+                gltf.animations[0]
+              const mixer = new THREE.AnimationMixer(model)
+              const action = mixer.clipAction(swimClip, model)
+              action.setLoop(THREE.LoopRepeat, Infinity)
+              action.clampWhenFinished = false
+              action.play()
+              mixersRef.current.push(mixer)
+            }
+          },
+          undefined,
+          (error) => console.error(`Failed to load fish model ${path}:`, error),
+        )
+      }
+
+      AQUARIUM_CREATURES.forEach((creature) => {
+        const fishGroup = new THREE.Group()
+        loadFishModel(creature.model, fishGroup, creature, {
+          position: creature.position,
+          rotationY: -Math.PI / 2,
+          groupRotationY: creature.rotationY,
+          scale: creature.scale,
+        })
+      })
+
+      const bubbleCount = 70
+      const bubbleGeo = new THREE.SphereGeometry(0.08, 8, 8)
+      const bubbleMat = new THREE.MeshPhysicalMaterial({
+        color: '#ffffff',
+        transparent: true,
+        opacity: 0.45,
+        transmission: 0.92,
+        iridescence: 1,
+        iridescenceIOR: 1.3,
+        ior: 1.33,
+        roughness: 0.1,
+        thickness: 0.5,
+      })
+      const bubbles = new THREE.InstancedMesh(bubbleGeo, bubbleMat, bubbleCount)
+      const bubbleData = []
+      for (let i = 0; i < bubbleCount; i += 1) {
+        const startY = -2 + Math.random() * 6
+        bubbleData.push({
+          x: (Math.random() - 0.5) * 12,
+          y: startY,
+          z: (Math.random() - 0.5) * 12,
+          startY,
+          speed: 0.3 + Math.random() * 0.5,
+          wobblePhase: Math.random() * Math.PI * 2,
+          size: 0.5 + Math.random() * 1.0,
+        })
+      }
+      group.add(bubbles)
+      animatablesRef.current.push({
+        type: 'instancedBubbles',
+        mesh: bubbles,
+        data: bubbleData,
+      })
+
+      const world0AgamSprite = createAgamSprite([7.2, -0.75, 8.1])
+      world0AgamSprite.scale.set(1.95, 4.9, 1)
+      group.add(world0AgamSprite)
+
+      const loadAquariumProps = async () => {
+        try {
+          const [coral, rock, rockFlat, grass, chest] = await Promise.all([
+            loadEnvironmentModel(ENV_MODELS.coralReefSet),
+            loadEnvironmentModel(ENV_MODELS.rockKenney),
+            loadEnvironmentModel(ENV_MODELS.rockFlatKenney),
+            loadEnvironmentModel(ENV_MODELS.tallGrass),
+            loadEnvironmentModel(ENV_MODELS.chestGold),
+          ])
+
+          if (
+            worldGroupRef.current !== targetGroup ||
+            worldIndexRef.current !== targetWorldIndex
+          ) {
+            return
+          }
+
+          scatterOnFloor(coral, targetGroup, 10, {
+            spreadX: 16,
+            spreadZ: 16,
+            baseY: -2,
+            minScale: 0.6,
+            maxScale: 1.4,
+            yJitter: 0.3,
+          })
+
+          scatterOnFloor(rock, targetGroup, 10, {
+            spreadX: 14,
+            spreadZ: 14,
+            baseY: -1.85,
+            minScale: 0.8,
+            maxScale: 2.0,
+            yJitter: 0.15,
+          })
+
+          scatterOnFloor(rockFlat, targetGroup, 8, {
+            spreadX: 14,
+            spreadZ: 14,
+            baseY: -1.95,
+            minScale: 0.7,
+            maxScale: 1.5,
+            yJitter: 0.1,
+          })
+
+          const grassClones = scatterOnFloor(grass, targetGroup, 14, {
+            spreadX: 12,
+            spreadZ: 12,
+            baseY: -2,
+            minScale: 0.8,
+            maxScale: 1.6,
+            yJitter: 0,
+          })
+          grassClones.forEach((clone) => {
+            animatablesRef.current.push({
+              obj: clone,
+              type: 'grass',
+              baseRot: clone.rotation.z,
+              speed: 0.8 + Math.random() * 0.5,
+              phase: Math.random() * Math.PI * 2,
+            })
+          })
+
+          const chestClone = chest.clone()
+          chestClone.scale.setScalar(0.8)
+          chestClone.position.set(-4, -1.9, 3)
+          chestClone.rotation.y = 0.6
+          targetGroup.add(chestClone)
+        } catch (error) {
+          console.error('Failed to load aquarium environment models:', error)
+        }
+      }
+      loadAquariumProps()
+    },
+    [addInteractive, createAgamSprite],
+  )
+
+  const buildWorld1 = useCallback(
+    (group) => {
+      const scene = sceneRef.current
+      scene.background = new THREE.Color('#f8e29a')
+      scene.fog = null
+
+      const ambient = new THREE.AmbientLight('#fff5e9', 0.9)
+      group.add(ambient)
+
+      const key = new THREE.DirectionalLight('#fff3dc', 1.1)
+      key.position.set(2, 8, 6)
+      group.add(key)
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(22, 20),
+        new THREE.MeshStandardMaterial({ color: '#f5efe4', roughness: 0.95 }),
+      )
+      floor.rotation.x = -Math.PI / 2
+      floor.position.y = -0.1
+      group.add(floor)
+
+      const wallMaterial = new THREE.MeshStandardMaterial({
+        color: '#fff8ee',
+        roughness: 0.85,
+      })
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), wallMaterial)
+      backWall.position.set(0, 4, -8)
+      group.add(backWall)
+
+      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), wallMaterial.clone())
+      leftWall.position.set(-8, 4, 0)
+      leftWall.rotation.y = Math.PI / 2
+      group.add(leftWall)
+
+      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), wallMaterial.clone())
+      rightWall.position.set(8, 4, 0)
+      rightWall.rotation.y = -Math.PI / 2
+      group.add(rightWall)
+
+      const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(22, 16),
+        new THREE.MeshStandardMaterial({ color: '#fffaf2', roughness: 0.8 }),
+      )
+      ceiling.position.set(0, 8, -0.5)
+      ceiling.rotation.x = Math.PI / 2
+      group.add(ceiling)
+
+      const wallByArtist = {
+        center: {
+          frameRotationY: 0,
+          zOffset: 0.08,
+          frameDepthOffset: 0.02,
+          artistSignPosition: [0, 6.7, -7.9],
+          lightPosition: [0, 7.1, -5.8],
+          paintingPositions: [
+            [-4.2, 3.4, -7.9],
+            [0, 3.35, -7.9],
+            [4.2, 3.4, -7.9],
+          ],
+        },
+        left: {
+          frameRotationY: Math.PI / 2,
+          zOffset: 0.08,
+          frameDepthOffset: 0.02,
+          artistSignPosition: [-7.9, 6.7, 0],
+          lightPosition: [-5.6, 7, 0],
+          paintingPositions: [
+            [-7.9, 3.4, -4.2],
+            [-7.9, 3.35, 0],
+            [-7.9, 3.4, 4.2],
+          ],
+        },
+        right: {
+          frameRotationY: -Math.PI / 2,
+          zOffset: -0.08,
+          frameDepthOffset: -0.02,
+          artistSignPosition: [7.9, 6.7, 0],
+          lightPosition: [5.6, 7, 0],
+          paintingPositions: [
+            [7.9, 3.4, -4.2],
+            [7.9, 3.35, 0],
+            [7.9, 3.4, 4.2],
+          ],
+        },
+      }
+
+      const loader = new THREE.TextureLoader()
+      ARTISTS.forEach((artist) => {
+        const wall = wallByArtist[artist.wall]
+        if (!wall) return
+
+        const spotLight = new THREE.SpotLight('#fff7d1', 2.3, 22, Math.PI / 6, 0.35, 1)
+        spotLight.position.set(...wall.lightPosition)
+        spotLight.target.position.set(...wall.artistSignPosition)
+        group.add(spotLight)
+        group.add(spotLight.target)
+
+        const signTexture = createWallLabelTexture(artist.name, {
+          background: '#fff0d6',
+          border: '#ec4899',
+          foreground: '#6b214f',
+        })
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(4.6, 1.1),
+          new THREE.MeshStandardMaterial({
+            map: signTexture,
+            color: '#ffffff',
+            side: THREE.DoubleSide,
+          }),
+        )
+        sign.position.set(...wall.artistSignPosition)
+        sign.rotation.y = wall.frameRotationY
+        group.add(sign)
+
+        artist.paintings.forEach((paintingData, i) => {
+          const pos = wall.paintingPositions[i]
+          if (!pos) return
+
+          const hasImage = Boolean(paintingData.imageUrl)
+          const frameWidth = hasImage ? 2.6 : 2.2
+          const frameHeight = hasImage ? 2.2 : 1.8
+          const frameDepth = 0.14
+          const wallNormal = new THREE.Vector3(0, 0, 1).applyAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            wall.frameRotationY,
+          )
+          const frameCenter = new THREE.Vector3(pos[0], pos[1], pos[2]).addScaledVector(
+            wallNormal,
+            wall.frameDepthOffset,
+          )
+
+          const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(frameWidth + 0.24, frameHeight + 0.24, frameDepth),
+            new THREE.MeshStandardMaterial({ color: '#8b5a2b', roughness: 0.6, metalness: 0.15 }),
+          )
+          frame.position.copy(frameCenter)
+          frame.rotation.y = wall.frameRotationY
+          group.add(frame)
+
+          const paintingMaterial = new THREE.MeshStandardMaterial({
+            emissive: '#000000',
+            emissiveIntensity: 0,
+            side: THREE.DoubleSide,
+            transparent: true,
+          })
+          if (hasImage) {
+            loader.load(
+              paintingData.imageUrl,
+              (texture) => {
+                texture.colorSpace = THREE.SRGBColorSpace
+                texture.needsUpdate = true
+                paintingMaterial.map = texture
+                paintingMaterial.needsUpdate = true
+              },
+              undefined,
+              (error) => {
+                console.error(`Failed to load painting texture ${paintingData.imageUrl}:`, error)
+              },
+            )
+          } else {
+            paintingMaterial.map = createWallLabelTexture('בְּקָרוֹב', {
+              width: 700,
+              height: 500,
+              background: '#e8f8ff',
+              border: '#38bdf8',
+              foreground: '#0f172a',
+            })
+          }
+
+          const painting = new THREE.Mesh(
+            new THREE.PlaneGeometry(frameWidth, frameHeight),
+            paintingMaterial,
+          )
+          const paintingCenter = frameCenter
+            .clone()
+            .addScaledVector(wallNormal, frameDepth / 2 + Math.abs(wall.zOffset) + 0.01)
+          painting.position.copy(paintingCenter)
+          painting.rotation.y = wall.frameRotationY
+          addInteractive(painting, {
+            title: paintingData.title,
+            text: hasImage ? `יְצִירָה מֵהַקִּיר שֶׁל ${artist.name}` : `הַקִּיר שֶׁל ${artist.name} יִתְמַלֵּא בְּקָרוֹב בִּיצִירוֹת חֲדָשׁוֹת.`,
+            imageUrl: paintingData.imageUrl,
+            artistName: artist.name,
+            artistBio: artist.bio,
+            overlayType: 'painting',
+          })
+          group.add(painting)
+        })
+      })
+
+      const centerSculptureBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.95, 1.1, 1.1, 24),
+        new THREE.MeshStandardMaterial({ color: '#f7ead8', roughness: 0.85 }),
+      )
+      centerSculptureBase.position.set(0, 0.5, 1.8)
+      group.add(centerSculptureBase)
+
+      const centerSculpture = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(0.55, 0.18, 120, 20),
+        new THREE.MeshStandardMaterial({ color: '#ec4899', metalness: 0.55, roughness: 0.25 }),
+      )
+      centerSculpture.position.set(0, 1.9, 1.8)
+      group.add(centerSculpture)
+      animatablesRef.current.push({ obj: centerSculpture, type: 'rotate', speed: 0.42 })
+
+      for (let i = 0; i < 4; i += 1) {
+        const floorLight = new THREE.PointLight('#ffd89b', 0.35, 8)
+        floorLight.position.set(-5 + i * 3.4, 0.25, 3.5)
+        group.add(floorLight)
+      }
+
+      const sideBench = new THREE.Mesh(
+        new THREE.BoxGeometry(3.5, 0.22, 0.8),
+        new THREE.MeshStandardMaterial({ color: '#d4a853', metalness: 0.4, roughness: 0.45 }),
+      )
+      sideBench.position.set(-3.8, 0.9, 4.2)
+      sideBench.rotation.y = 0.22
+      group.add(sideBench)
+
+      const sideBench2 = sideBench.clone()
+      sideBench2.position.set(3.8, 0.9, 4.2)
+      sideBench2.rotation.y = -0.22
+      group.add(sideBench2)
+
+      group.add(createAgamSprite([6.2, -0.45, 5.8]))
+    },
+    [addInteractive, createAgamSprite],
+  )
+
+  const buildWorld2 = useCallback(
+    (group) => {
+      const scene = sceneRef.current
+      scene.background = new THREE.Color('#050a1a')
+      scene.fog = new THREE.FogExp2('#050a1a', 0.02)
+
+      const starCount = 1500
+      const positions = new Float32Array(starCount * 3)
+      for (let i = 0; i < starCount; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 80
+        positions[i * 3 + 1] = Math.random() * 40 + 2
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 80
+      }
+      const starGeo = new THREE.BufferGeometry()
+      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+      const stars = new THREE.Points(
+        starGeo,
+        new THREE.PointsMaterial({ color: '#ffffff', size: 0.15, transparent: true, opacity: 0.8 }),
+      )
+      group.add(stars)
+      animatablesRef.current.push({ obj: stars, type: 'starRotate', speed: 0.02 })
+
+      const moon = new THREE.Mesh(
+        new THREE.SphereGeometry(1.5, 32, 32),
+        new THREE.MeshStandardMaterial({ color: '#f0e6d3', emissive: '#f0e6d3', emissiveIntensity: 0.3 }),
+      )
+      moon.position.set(6, 8, -10)
+      group.add(moon)
+
+      const moonLight = new THREE.PointLight('#f0e6d3', 2, 30)
+      moonLight.position.copy(moon.position)
+      group.add(moonLight)
+
+      for (let i = 0; i < 4; i++) {
+        const cloud = new THREE.Mesh(
+          new THREE.SphereGeometry(1 + Math.random() * 0.5, 16, 16),
+          new THREE.MeshStandardMaterial({
+            color: '#8899aa',
+            transparent: true,
+            opacity: 0.5,
+          }),
+        )
+        cloud.position.set(-4 + i * 3, 5 + Math.random(), -5 + Math.random() * 2)
+        cloud.scale.set(1.5, 0.6, 1)
+        group.add(cloud)
+        animatablesRef.current.push({
+          obj: cloud,
+          type: 'cloud',
+          speed: 0.1 + Math.random() * 0.1,
+          baseX: cloud.position.x,
+        })
+      }
+
+      const unicornGroup = new THREE.Group()
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.5, 16, 16),
+        new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          emissive: '#000000',
+          emissiveIntensity: 0,
+        }),
+      )
+      body.position.y = 0.5
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.3, 16, 16),
+        new THREE.MeshStandardMaterial({ color: '#ffffff' }),
+      )
+      head.position.set(0.5, 0.8, 0)
+      const horn = new THREE.Mesh(
+        new THREE.ConeGeometry(0.08, 0.5, 8),
+        new THREE.MeshStandardMaterial({ color: '#ffd700', metalness: 0.8 }),
+      )
+      horn.position.set(0.7, 1.1, 0)
+      horn.rotation.z = -0.3
+      const leg1 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.6),
+        new THREE.MeshStandardMaterial({ color: '#ffffff' }),
+      )
+      leg1.position.set(-0.2, 0, 0.2)
+      const leg2 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.6),
+        new THREE.MeshStandardMaterial({ color: '#ffffff' }),
+      )
+      leg2.position.set(0.2, 0, 0.2)
+      unicornGroup.add(body, head, horn, leg1, leg2)
+      unicornGroup.position.set(-3, 0, 2)
+      addInteractive(body, UNICORN_CONTENT)
+      group.add(unicornGroup)
+      animatablesRef.current.push({
+        obj: unicornGroup,
+        type: 'fish',
+        baseY: unicornGroup.position.y,
+        speed: 0.3,
+        phase: 0,
+      })
+
+      const orbColors = ['#ff6b9d', '#c084fc', '#60a5fa', '#34d399', '#fbbf24']
+      for (let i = 0; i < 15; i++) {
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.15 + Math.random() * 0.2, 16, 16),
+          new THREE.MeshStandardMaterial({
+            color: orbColors[i % orbColors.length],
+            emissive: orbColors[i % orbColors.length],
+            emissiveIntensity: 0.3,
+            transparent: true,
+            opacity: 0.7,
+          }),
+        )
+        orb.position.set(
+          (Math.random() - 0.5) * 12,
+          1 + Math.random() * 4,
+          (Math.random() - 0.5) * 12,
+        )
+        group.add(orb)
+        animatablesRef.current.push({
+          obj: orb,
+          type: 'fish',
+          baseY: orb.position.y,
+          speed: 0.4 + Math.random() * 0.3,
+          phase: Math.random() * Math.PI * 2,
+        })
+      }
+
+      const loader = new THREE.TextureLoader()
+      const qrTexture = loader.load(ASSETS.qrCode)
+      const qrPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.5, 1.5),
+        new THREE.MeshStandardMaterial({
+          map: qrTexture,
+          emissive: '#000000',
+          emissiveIntensity: 0,
+        }),
+      )
+      qrPlane.position.set(4, 2, -2)
+      addInteractive(qrPlane, QR_CONTENT)
+      group.add(qrPlane)
+
+      group.add(createAgamSprite([5, -0.5, 5]))
+    },
+    [addInteractive, createAgamSprite],
+  )
+
+  const buildWorld = useCallback(
+    (index) => {
+      const scene = sceneRef.current
+      if (!scene) return
+
+      if (worldGroupRef.current) {
+        scene.remove(worldGroupRef.current)
+        disposeObject(worldGroupRef.current)
+        worldGroupRef.current = null
+      }
+
+      interactiveObjectsRef.current = []
+      animatablesRef.current = []
+      mixersRef.current.forEach((mixer) => mixer.stopAllAction())
+      mixersRef.current = []
+      agamSpriteRef.current = null
+      hoveredRef.current = null
+
+      const group = new THREE.Group()
+      worldGroupRef.current = group
+      worldIndexRef.current = index
+      scene.add(group)
+
+      if (index === 0) buildWorld0(group)
+      else if (index === 1) buildWorld1(group)
+      else buildWorld2(group)
+
+      const cam = WORLD_CAMERAS[index]
+      cameraRef.current.position.set(...cam.position)
+      controlsRef.current.target.set(...cam.target)
+      controlsRef.current.update()
+    },
+    [buildWorld0, buildWorld1, buildWorld2],
+  )
+
+  const resetCamera = useCallback(() => {
+    const cam = WORLD_CAMERAS[worldIndex]
+    cameraRef.current.position.set(...cam.position)
+    controlsRef.current.target.set(...cam.target)
+    controlsRef.current.update()
+  }, [worldIndex])
+
+  const handleFullscreen = useCallback(() => {
+    const el = containerRef.current?.parentElement
+    if (!el) return
+    if (!document.fullscreenElement) {
+      el.requestFullscreen?.()
+    } else {
+      document.exitFullscreen?.()
+    }
+  }, [])
+
+  const handleNextWorld = useCallback(() => {
+    if (worldIndex >= 2) {
+      setGameState('finished')
+      return
+    }
+    const next = worldIndex + 1
+    setWorldIndex(next)
+    worldIndexRef.current = next
+    buildWorld(next)
+    setShowWorldBanner(true)
+    setTimeout(() => setShowWorldBanner(false), 3500)
+  }, [worldIndex, buildWorld])
+
+  const handleStart = useCallback(() => {
+    setGameState('playing')
+    setWorldIndex(0)
+    worldIndexRef.current = 0
+    buildWorld(0)
+    setShowWorldBanner(true)
+    setTimeout(() => setShowWorldBanner(false), 3500)
+  }, [buildWorld])
+
+  const handlePlayAgain = useCallback(() => {
+    setGameState('opening')
+    setWorldIndex(0)
+    worldIndexRef.current = 0
+    setSelectedObject(null)
+    if (worldGroupRef.current) {
+      sceneRef.current?.remove(worldGroupRef.current)
+      disposeObject(worldGroupRef.current)
+      worldGroupRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    const scene = new THREE.Scene()
+    sceneRef.current = scene
+
+    const camera = new THREE.PerspectiveCamera(
+      60,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      100,
+    )
+    cameraRef.current = camera
+
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
+    renderer.setSize(container.clientWidth, container.clientHeight)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setClearColor(0x000000, 0)
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.1
+    container.appendChild(renderer.domElement)
+    rendererRef.current = renderer
+
+    const controls = new OrbitControls(camera, renderer.domElement)
+    controls.enableDamping = true
+    controls.dampingFactor = 0.05
+    controlsRef.current = controls
+
+    const ambient = new THREE.AmbientLight('#ffffff', 0.6)
+    scene.add(ambient)
+    const directional = new THREE.DirectionalLight('#ffffff', 1)
+    directional.position.set(5, 10, 5)
+    scene.add(directional)
+
+    const onMouseMove = (e) => {
+      const rect = renderer.domElement.getBoundingClientRect()
+      mouseRef.current.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
+      mouseRef.current.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
+
+      raycasterRef.current.setFromCamera(mouseRef.current, camera)
+      const hits = raycasterRef.current.intersectObjects(
+        interactiveObjectsRef.current,
+        true,
+      )
+
+      if (hoveredRef.current) {
+        const hoverMesh = hoveredRef.current.userData?.hoverMesh ?? hoveredRef.current
+        const mat = hoverMesh.material
+        if (mat && mat.emissive) {
+          mat.emissive.set('#000000')
+          mat.emissiveIntensity = 0
+        }
+        if (hoveredRef.current.userData?.glow?.material) {
+          hoveredRef.current.userData.glow.material.opacity = 0.26
+        }
+        const hoveredGlowAnim = animatablesRef.current.find(
+          (item) => item.type === 'fishGlow' && item.sprite === hoveredRef.current.userData?.glow,
+        )
+        if (hoveredGlowAnim) hoveredGlowAnim.isHovered = false
+        hoveredRef.current = null
+        renderer.domElement.style.cursor = 'default'
+      }
+
+      if (hits.length > 0) {
+        let obj = hits[0].object
+        while (obj && !obj.userData?.interactive) obj = obj.parent
+        if (obj?.userData?.interactive) {
+          hoveredRef.current = obj
+          const hoverMesh = obj.userData?.hoverMesh ?? obj
+          const mat = hoverMesh.material
+          if (mat && mat.emissive) {
+            mat.emissive.set('#4488ff')
+            mat.emissiveIntensity = 0.4
+          }
+          if (obj.userData?.glow?.material) {
+            obj.userData.glow.material.opacity = 0.5
+          }
+          const glowAnim = animatablesRef.current.find(
+            (item) => item.type === 'fishGlow' && item.sprite === obj.userData?.glow,
+          )
+          if (glowAnim) glowAnim.isHovered = true
+          renderer.domElement.style.cursor = 'pointer'
+        }
+      }
+    }
+
+    const onClick = () => {
+      raycasterRef.current.setFromCamera(mouseRef.current, camera)
+      const hits = raycasterRef.current.intersectObjects(
+        interactiveObjectsRef.current,
+        true,
+      )
+      if (hits.length > 0) {
+        let obj = hits[0].object
+        while (obj && !obj.userData?.interactive) obj = obj.parent
+        if (obj?.userData?.content) {
+          setSelectedObject(obj.userData.content)
+        }
+      }
+    }
+
+    renderer.domElement.addEventListener('mousemove', onMouseMove)
+    renderer.domElement.addEventListener('click', onClick)
+
+    const onResize = () => {
+      const w = container.clientWidth
+      const h = container.clientHeight
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
+      renderer.setSize(w, h)
+    }
+    window.addEventListener('resize', onResize)
+
+    const animate = () => {
+      animationIdRef.current = requestAnimationFrame(animate)
+      const delta = clockRef.current.getDelta()
+      const elapsed = clockRef.current.elapsedTime
+
+      controls.update()
+
+      animatablesRef.current.forEach((item) => {
+        if (item.type === 'fish') {
+          item.obj.position.y =
+            item.baseY + Math.sin(elapsed * item.speed + item.phase) * 0.3
+        } else if (item.type === 'instancedBubbles') {
+          const matrix = new THREE.Matrix4()
+          const position = new THREE.Vector3()
+          const quaternion = new THREE.Quaternion()
+          const scale = new THREE.Vector3(1, 1, 1)
+          item.data.forEach((bubble, index) => {
+            bubble.y += bubble.speed * 0.02
+            if (bubble.y > 6) bubble.y = bubble.startY
+            const wobbleX = Math.sin(elapsed * 2 + bubble.wobblePhase) * 0.06
+            const wobbleZ = Math.cos(elapsed * 1.5 + bubble.wobblePhase) * 0.06
+            position.set(bubble.x + wobbleX, bubble.y, bubble.z + wobbleZ)
+            scale.setScalar(bubble.size)
+            matrix.compose(position, quaternion, scale)
+            item.mesh.setMatrixAt(index, matrix)
+          })
+          item.mesh.instanceMatrix.needsUpdate = true
+        } else if (item.type === 'grass') {
+          item.obj.rotation.z =
+            item.baseRot + Math.sin(elapsed * item.speed + item.phase) * 0.08
+        } else if (item.type === 'caustic') {
+          item.light.intensity =
+            item.baseIntensity + Math.sin(elapsed * 1.5 + item.phase) * 0.3
+        } else if (item.type === 'rotate') {
+          item.obj.rotation.x += item.speed * 0.01
+          item.obj.rotation.y += item.speed * 0.015
+        } else if (item.type === 'starRotate') {
+          item.obj.rotation.y += item.speed
+        } else if (item.type === 'cloud') {
+          item.obj.position.x = item.baseX + Math.sin(elapsed * item.speed) * 0.5
+        } else if (item.type === 'fishGlow' && item.sprite?.material) {
+          const hoverBoost = item.isHovered ? 0.26 : 0
+          const pulse = Math.sin(elapsed * 2.2 + item.phase) * item.pulseAmp
+          item.sprite.material.opacity = item.baseOpacity + hoverBoost + pulse
+          const baseScale = item.isHovered ? 3.15 : 2.7
+          const pulseScale = 1 + Math.sin(elapsed * 1.9 + item.phase) * 0.05
+          item.sprite.scale.setScalar(baseScale * pulseScale)
+        }
+      })
+
+      mixersRef.current.forEach((m) => m.update(delta))
+
+      renderer.render(scene, camera)
+    }
+    animate()
+
+    return () => {
+      cancelAnimationFrame(animationIdRef.current)
+      renderer.domElement.removeEventListener('mousemove', onMouseMove)
+      renderer.domElement.removeEventListener('click', onClick)
+      window.removeEventListener('resize', onResize)
+      if (worldGroupRef.current) {
+        scene.remove(worldGroupRef.current)
+        disposeObject(worldGroupRef.current)
+      }
+      renderer.dispose()
+      container.removeChild(renderer.domElement)
+    }
+  }, [])
+
+  return (
+    <div className="relative h-full w-full bg-black">
+      <div ref={containerRef} className="absolute inset-0" />
+
+      {gameState === 'opening' && <OpeningScreen onStart={handleStart} />}
+
+      {gameState === 'playing' && (
+        <>
+          <HUD
+            worldIndex={worldIndex}
+            onResetCamera={resetCamera}
+            onFullscreen={handleFullscreen}
+            onNextWorld={handleNextWorld}
+            isLastWorld={worldIndex >= 2}
+          />
+          <WorldOverlay worldIndex={worldIndex} visible={showWorldBanner} />
+        </>
+      )}
+
+      {gameState === 'finished' && (
+        <div className="kid-sky absolute inset-0 z-50 flex items-center justify-center overflow-hidden p-4">
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+            {FINISH_BUBBLES.map((b, i) => (
+              <span
+                key={i}
+                className="animate-bubble absolute rounded-full bg-white/40"
+                style={{
+                  width: `${b.size}px`,
+                  height: `${b.size}px`,
+                  left: `${b.left}%`,
+                  bottom: '-40px',
+                  animationDuration: `${b.duration}s`,
+                  animationDelay: `${b.delay}s`,
+                }}
+              />
+            ))}
+          </div>
+
+          <div className="clay-card animate-pop-in relative z-10 mx-4 w-full max-w-lg px-8 py-10 text-center">
+            <div
+              className="animate-wiggle mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-[28px]"
+              style={{ background: 'linear-gradient(160deg, #fcd34d 0%, #f59e0b 100%)' }}
+              aria-hidden="true"
+            >
+              <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z" />
+                <path d="M17 5h2.5a1.5 1.5 0 0 1 0 5H17M7 5H4.5a1.5 1.5 0 0 0 0 5H7" />
+              </svg>
+            </div>
+            <h2 className="font-display text-4xl font-bold text-secondary-dark sm:text-5xl">
+              כָּל הַכָּבוֹד!
+            </h2>
+            <p className="mx-auto mt-4 max-w-md text-xl font-medium leading-relaxed text-ink-soft sm:text-2xl">
+              גִּלִּיתֶם אֶת כָּל שְׁלוֹשֶׁת הָעוֹלָמוֹת שֶׁל אֲגַם. הֱיִיתֶם אַלּוּפִים — מְקַוִּים שֶׁנֶּהֱנֵיתֶם!
+            </p>
+            <button
+              onClick={handlePlayAgain}
+              className="btn-pop btn-grass mt-8 px-12 py-5 text-2xl sm:text-3xl"
+            >
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 2.6-6.4" />
+                <path d="M3 4v4h4" />
+              </svg>
+              שַׂחֲקוּ שׁוּב
+            </button>
+          </div>
+        </div>
+      )}
+
+      <InfoOverlay
+        content={selectedObject}
+        onClose={() => setSelectedObject(null)}
+      />
+    </div>
+  )
+}
